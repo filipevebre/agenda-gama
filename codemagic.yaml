@@ -1,6 +1,6 @@
 workflows:
-  agenda-gama-ios-testflight:
-    name: Agenda Gama iOS - TestFlight
+  agenda-gama-ios-app-store:
+    name: Agenda Gama iOS - App Store
     max_build_duration: 120
     instance_type: mac_mini_m2
 
@@ -57,5 +57,6 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
-        submit_to_app_store: false
+        submit_to_testflight: false
+        submit_to_app_store: true
+        release_type: MANUAL
