@@ -1,7 +1,7 @@
 (function () {
   const TURMAS_SEED = [
-    { nome: "1o Ano A", turno: "Manha", sala: "Sala 01", ano: "2026" },
-    { nome: "5o Ano B", turno: "Tarde", sala: "Sala 08", ano: "2026" }
+    { nome: "1o Ano A", turno: "Manha", sala: "Sala 01", ano: "2026", anos_letivos: [2026] },
+    { nome: "5o Ano B", turno: "Tarde", sala: "Sala 08", ano: "2026", anos_letivos: [2026] }
   ];
 
   const ALUNOS_SEED = [
@@ -51,6 +51,25 @@
     }));
   }
 
+  function turmaYears(turma) {
+    const values = Array.isArray(turma?.anos_letivos) && turma.anos_letivos.length
+      ? turma.anos_letivos
+      : [turma?.ano];
+    return [...new Set(values.map(Number).filter(Number.isInteger))].sort((left, right) => left - right);
+  }
+
+  function turmaInstances() {
+    return turmasCache.flatMap((turma) => turmaYears(turma).map((year) => ({
+      ...turma,
+      ano: String(year),
+      instanceKey: `${turma.id || normalizeText(turma.nome)}::${year}`
+    })));
+  }
+
+  function renderYears(_, turma) {
+    return `<div class="class-years-list">${turmaYears(turma).map((year) => `<span class="tag">${year}</span>`).join("")}</div>`;
+  }
+
   async function loadData() {
     const [turmas, alunos] = await Promise.all([
       window.AgendaGamaDataStore.list("turmas", TURMAS_SEED),
@@ -64,19 +83,22 @@
   function findTurma(value) {
     if (!value) return null;
 
-    return turmasCache.find((turma) => turma.id === value)
-      || turmasCache.find((turma) => normalizeText(turma.nome) === normalizeText(value))
+    return turmaInstances().find((turma) => turma.instanceKey === value)
+      || turmaInstances().find((turma) => turma.id === value)
+      || turmaInstances().find((turma) => normalizeText(turma.nome) === normalizeText(value))
       || null;
   }
 
   function getAlunosDaTurma(turma) {
     if (!turma) return [];
-    return alunosCache.filter((aluno) => normalizeText(aluno.turma) === normalizeText(turma.nome));
+    return alunosCache.filter((aluno) => normalizeText(aluno.turma) === normalizeText(turma.nome)
+      && normalizeText(aluno.turno) === normalizeText(turma.turno)
+      && Number(aluno.ano_letivo || new Date().getFullYear()) === Number(turma.ano));
   }
 
   function getOriginKey(turma) {
     if (!turma) return null;
-    return turma.id || normalizeText(turma.nome);
+    return turma.instanceKey || `${turma.id || normalizeText(turma.nome)}::${turma.ano}`;
   }
 
   function setFeedback(message, type) {
@@ -103,8 +125,8 @@
 
     const previousOrigem = origemSelect.value;
     const previousDestino = destinoSelect.value;
-    const options = turmasCache.map((turma) => (
-      `<option value="${turma.id || turma.nome}">${escapeHtml(turma.nome)} - ${escapeHtml(turma.turno || "-")} - ${escapeHtml(turma.ano || "-")}</option>`
+    const options = turmaInstances().map((turma) => (
+      `<option value="${turma.instanceKey}">${escapeHtml(turma.nome)} - ${escapeHtml(turma.turno || "-")} - ${escapeHtml(turma.ano || "-")}</option>`
     )).join("");
 
     origemSelect.innerHTML = `<option value="">Selecione a turma atual</option>${options}`;
@@ -233,7 +255,7 @@
         return;
       }
 
-      if ((origem.id && destino.id && origem.id === destino.id) || normalizeText(origem.nome) === normalizeText(destino.nome)) {
+      if (origem.instanceKey === destino.instanceKey) {
         setFeedback("Escolha uma turma de destino diferente da turma de origem.", "error");
         return;
       }
@@ -254,7 +276,8 @@
         await window.AgendaGamaDataStore.save("alunos", {
           ...aluno,
           turma: destino.nome,
-          turno: destino.turno || ""
+          turno: destino.turno || "",
+          ano_letivo: Number(destino.ano)
         }, ALUNOS_SEED);
       }
 
@@ -326,7 +349,7 @@
         totalId: "total-turmas",
         editPageUrl: "cadastro-turmas.html",
         emptyMessage: "Nenhuma turma cadastrada ainda.",
-        columns: [{ key: "nome" }, { key: "turno", type: "tag" }, { key: "sala" }, { key: "ano" }],
+        columns: [{ key: "nome" }, { key: "turno", type: "tag" }, { key: "sala" }, { key: "anos_letivos", render: renderYears }],
         seedData: TURMAS_SEED
       });
 

@@ -20,6 +20,10 @@
       return "Não foi possível conectar ao banco agora. Confira a internet e tente novamente em alguns instantes.";
     }
 
+    if (error.code === "23503" || normalizedMessage.includes("foreign key constraint")) {
+      return "Este registro ainda possui vínculos no sistema. Remova os vínculos relacionados ou tente novamente pela tela correspondente.";
+    }
+
     if (message) return message;
     return fallbackMessage;
   }
@@ -131,6 +135,12 @@
 
     function resetEditingState() {
       editingId = null;
+      try {
+        const cachedEdit = JSON.parse(window.sessionStorage.getItem("agenda-gama-crud-edit") || "null");
+        if (cachedEdit?.storageKey === config.storageKey) window.sessionStorage.removeItem("agenda-gama-crud-edit");
+      } catch (_) {
+        window.sessionStorage.removeItem("agenda-gama-crud-edit");
+      }
       if (submitButton) {
         submitButton.textContent = config.submitLabel || defaultSubmitText;
       }
@@ -141,6 +151,7 @@
       if (config.afterSubmit) {
         config.afterSubmit(form);
       }
+      config.onEditingStateChange?.({ editing: false, item: null, form });
 
       if (form) {
         const url = new URL(window.location.href);
@@ -213,9 +224,25 @@
 
       const params = new URLSearchParams(window.location.search);
       const editingParam = params.get("id") || params.get("edit");
-      if (!editingParam) return;
+      let cachedEdit = null;
+      try {
+        const parsed = JSON.parse(window.sessionStorage.getItem("agenda-gama-crud-edit") || "null");
+        if (parsed?.storageKey === config.storageKey && parsed?.item?.id) cachedEdit = parsed.item;
+      } catch (_) {
+        cachedEdit = null;
+      }
+      if (!editingParam && !cachedEdit) return;
 
-      const item = await window.AgendaGamaDataStore.getById(config.storageKey, editingParam, config.seedData || []);
+      let item = editingParam
+        ? items.find(function (candidate) { return String(candidate.id) === String(editingParam); }) || cachedEdit
+        : cachedEdit;
+      if (editingParam && !item) {
+        try {
+          item = await window.AgendaGamaDataStore.getById(config.storageKey, editingParam, config.seedData || []) || cachedEdit;
+        } catch (error) {
+          if (!cachedEdit) throw error;
+        }
+      }
       if (!item) return;
 
       editingId = item.id;
@@ -226,6 +253,7 @@
       if (cancelButton) {
         cancelButton.hidden = false;
       }
+      config.onEditingStateChange?.({ editing: true, item, form });
     }
 
     try {
@@ -436,6 +464,11 @@
       if (event.target.closest(".crud-edit")) {
         setFeedback(feedbackEl, "", "");
         if (config.editPageUrl) {
+          window.sessionStorage.setItem("agenda-gama-crud-edit", JSON.stringify({
+            storageKey: config.storageKey,
+            item,
+            savedAt: Date.now()
+          }));
           window.location.href = `${config.editPageUrl}?id=${encodeURIComponent(id)}`;
           return;
         }

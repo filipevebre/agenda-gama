@@ -6,5 +6,9 @@ supabase/.temp
 www
 dist
 *firebase-adminsdk-*.json
+android/keystore.properties
+android/signing/
+*.jks
+*.keystore
 
 .vercel

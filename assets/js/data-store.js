@@ -19,12 +19,14 @@
     calendarEvents: "school_calendar_events",
     attendanceSessions: "attendance_sessions",
     attendanceRecords: "attendance_records",
+    attendanceCompensations: "attendance_absence_compensations",
+    attendanceCompensationRequests: "attendance_absence_compensation_requests",
     grades: "student_grades",
     classJournal: "class_journal_entries"
   };
   const LOCAL_ONLY_KEYS = new Set();
   const MIGRATABLE_KEYS = new Set(["diario", "notices"]);
-  const REMOTE_REQUIRED_KEYS = new Set(["diario", "notices", "forms", "formResponses", "activities", "activityCompletions", "menus", "calendarEvents", "attendanceSessions", "attendanceRecords", "grades", "classJournal", "studentHealth"]);
+  const REMOTE_REQUIRED_KEYS = new Set(["diario", "notices", "forms", "formResponses", "activities", "activityCompletions", "menus", "calendarEvents", "attendanceSessions", "attendanceRecords", "attendanceCompensations", "attendanceCompensationRequests", "grades", "classJournal", "studentHealth"]);
 
   function normalizeArray(value) {
     if (Array.isArray(value)) return value;
@@ -367,6 +369,7 @@
       id: item.id || null,
       attendanceDate: item.attendance_date || item.attendanceDate || "",
       turma: item.turma || "",
+      turno: item.turno || "",
       status: item.status || "open",
       notes: item.notes || "",
       teacherUserId: item.teacher_user_id || item.teacherUserId || null,
@@ -382,6 +385,7 @@
       id: item.id || null,
       attendance_date: item.attendanceDate || item.attendance_date || null,
       turma: item.turma || "",
+      turno: item.turno || "",
       status: item.status || "open",
       notes: item.notes || "",
       teacher_user_id: item.teacherUserId || item.teacher_user_id || null,
@@ -416,6 +420,77 @@
       note: item.note || "",
       recorded_by_user_id: item.recordedByUserId || item.recorded_by_user_id || null,
       recorded_by_name: item.recordedByName || item.recorded_by_name || ""
+    };
+  }
+
+  function mapAttendanceCompensationFromRemote(item) {
+    if (!item || typeof item !== "object") return item;
+    return {
+      id: item.id || null,
+      attendanceRecordId: item.attendance_record_id || item.attendanceRecordId || null,
+      sessionId: item.session_id || item.sessionId || null,
+      teacherUserId: item.teacher_user_id || item.teacherUserId || null,
+      teacherName: item.teacher_name || item.teacherName || "",
+      certificatePath: item.certificate_path || item.certificatePath || "",
+      certificateName: item.certificate_name || item.certificateName || "",
+      certificateMimeType: item.certificate_mime_type || item.certificateMimeType || "",
+      certificateSize: Number(item.certificate_size || item.certificateSize || 0),
+      note: item.note || "",
+      createdAt: item.created_at || item.createdAt || null
+    };
+  }
+
+  function mapAttendanceCompensationToRemote(item) {
+    if (!item || typeof item !== "object") return item;
+    return {
+      id: item.id || null,
+      attendance_record_id: item.attendanceRecordId || item.attendance_record_id || null,
+      session_id: item.sessionId || item.session_id || null,
+      teacher_user_id: item.teacherUserId || item.teacher_user_id || null,
+      teacher_name: item.teacherName || item.teacher_name || "",
+      certificate_path: item.certificatePath || item.certificate_path || "",
+      certificate_name: item.certificateName || item.certificate_name || "",
+      certificate_mime_type: item.certificateMimeType || item.certificate_mime_type || "",
+      certificate_size: Number(item.certificateSize || item.certificate_size || 0),
+      note: item.note || ""
+    };
+  }
+
+  function mapAttendanceCompensationRequestFromRemote(item) {
+    if (!item || typeof item !== "object") return item;
+    return {
+      id: item.id || null,
+      attendanceRecordId: item.attendance_record_id || item.attendanceRecordId || null,
+      sessionId: item.session_id || item.sessionId || null,
+      requesterUserId: item.requester_user_id || item.requesterUserId || null,
+      requesterName: item.requester_name || item.requesterName || "",
+      certificatePath: item.certificate_path || item.certificatePath || "",
+      certificateName: item.certificate_name || item.certificateName || "",
+      certificateMimeType: item.certificate_mime_type || item.certificateMimeType || "",
+      certificateSize: Number(item.certificate_size || item.certificateSize || 0),
+      note: item.note || "",
+      status: item.status || "pending",
+      reviewedBy: item.reviewed_by || item.reviewedBy || null,
+      reviewerName: item.reviewer_name || item.reviewerName || "",
+      reviewedAt: item.reviewed_at || item.reviewedAt || null,
+      reviewNote: item.review_note || item.reviewNote || "",
+      createdAt: item.created_at || item.createdAt || null
+    };
+  }
+
+  function mapAttendanceCompensationRequestToRemote(item) {
+    if (!item || typeof item !== "object") return item;
+    return {
+      id: item.id || null,
+      attendance_record_id: item.attendanceRecordId || item.attendance_record_id || null,
+      session_id: item.sessionId || item.session_id || null,
+      requester_user_id: item.requesterUserId || item.requester_user_id || null,
+      requester_name: item.requesterName || item.requester_name || "",
+      certificate_path: item.certificatePath || item.certificate_path || "",
+      certificate_name: item.certificateName || item.certificate_name || "",
+      certificate_mime_type: item.certificateMimeType || item.certificate_mime_type || "",
+      certificate_size: Number(item.certificateSize || item.certificate_size || 0),
+      note: item.note || ""
     };
   }
 
@@ -590,6 +665,14 @@
       return mapAttendanceRecordFromRemote(item);
     }
 
+    if (key === "attendanceCompensations") {
+      return mapAttendanceCompensationFromRemote(item);
+    }
+
+    if (key === "attendanceCompensationRequests") {
+      return mapAttendanceCompensationRequestFromRemote(item);
+    }
+
     if (key === "grades") {
       return mapGradeFromRemote(item);
     }
@@ -648,6 +731,14 @@
 
     if (key === "attendanceRecords") {
       return mapAttendanceRecordToRemote(item);
+    }
+
+    if (key === "attendanceCompensations") {
+      return mapAttendanceCompensationToRemote(item);
+    }
+
+    if (key === "attendanceCompensationRequests") {
+      return mapAttendanceCompensationRequestToRemote(item);
     }
 
     if (key === "grades") {
@@ -761,7 +852,11 @@
     if (!LOCAL_ONLY_KEYS.has(key) && await useRemote()) {
       try {
         await migrateLocalToRemoteIfNeeded(key, seedData);
-        return (await window.AgendaGamaSupabase.fetchTable(getTableName(key))).map(function (item) {
+        const remoteRows = await window.AgendaGamaSupabase.fetchTable(getTableName(key));
+        const visibleRows = key === "alunos"
+          ? remoteRows.filter(function (item) { return !item.archived_at; })
+          : remoteRows;
+        return visibleRows.map(function (item) {
           return mapFromRemote(key, item);
         });
       } catch (error) {
@@ -829,6 +924,14 @@
     return nextItem;
   }
 
+  async function insert(key, item) {
+    if (LOCAL_ONLY_KEYS.has(key) || !await useRemote()) {
+      throw new Error(`O registro de ${key} só pode ser enviado com conexão ao sistema.`);
+    }
+    const saved = await window.AgendaGamaSupabase.insertRow(getTableName(key), mapToRemote(key, item));
+    return mapFromRemote(key, saved);
+  }
+
   async function saveMany(key, incomingItems, seedData) {
     const itemsToSave = normalizeLocalItems(incomingItems || []);
     if (!itemsToSave.length) return [];
@@ -879,6 +982,7 @@
     list,
     getById,
     save,
+    insert,
     saveMany,
     remove
   };

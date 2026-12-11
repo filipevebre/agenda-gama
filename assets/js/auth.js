@@ -70,6 +70,10 @@
     return isOrganizationPage() ? "../dashboard.html" : "dashboard.html";
   }
 
+  function enrollmentPath() {
+    return isOrganizationPage() ? "../minha-matricula.html" : "minha-matricula.html";
+  }
+
   function firstAccessPath() {
     return isOrganizationPage() ? "../criar-senha.html" : "criar-senha.html";
   }
@@ -138,6 +142,7 @@
       roleOptions,
       canApprove: role !== "responsaveis" && Boolean(profile?.can_approve ?? user.user_metadata?.can_approve ?? false),
       firstAccessPending: Boolean(profile?.first_access_pending ?? user.user_metadata?.first_access_pending ?? false),
+      enrollmentAccessStage: profile?.enrollment_access_stage || "active",
       authProvider: "supabase"
     };
   }
@@ -154,7 +159,8 @@
       roles: roleOptions.map((item) => item.role),
       roleOptions,
       canApprove: role !== "responsaveis" && Boolean(profile.can_approve),
-      firstAccessPending: Boolean(profile.first_access_pending)
+      firstAccessPending: Boolean(profile.first_access_pending),
+      enrollmentAccessStage: profile.enrollment_access_stage || "active"
     };
   }
 
@@ -289,10 +295,10 @@
 
     if (helperText) {
       helperText.textContent = useSupabase
-        ? "Entre com a conta criada pela escola. No primeiro acesso, use o convite recebido por e-mail para definir sua senha."
+        ? "Entre na sua conta."
         : isDemoModeEnabled()
-          ? "Ambiente demonstrativo local."
-          : "O serviço de acesso está temporariamente indisponível. Tente novamente em alguns instantes.";
+          ? "Acesso demonstrativo."
+          : "Acesso temporariamente indisponível.";
     }
 
     if (demoUsers) {
@@ -375,16 +381,21 @@
         return;
       }
 
-      const nextSession = await loadSupabaseSession({ timeoutMs: 8000, allowFallback: false });
+      let nextSession = await loadSupabaseSession({ timeoutMs: 8000, allowFallback: false });
       if (!nextSession) {
         feedback.textContent = "Autenticacao realizada, mas nao foi possivel carregar o perfil do usuario.";
         feedback.className = "feedback error";
         return;
       }
 
-      feedback.textContent = nextSession.firstAccessPending
-        ? "Convite aceito. Redirecionando para criar sua senha..."
-        : "Acesso liberado. Redirecionando...";
+      if (nextSession.firstAccessPending) {
+        feedback.textContent = "Antes de continuar, defina sua senha pessoal.";
+        feedback.className = "feedback success";
+        redirectAfterLogin(nextSession);
+        return;
+      }
+
+      feedback.textContent = "Acesso liberado. Redirecionando...";
       feedback.className = "feedback success";
 
       setTimeout(function () {
@@ -397,10 +408,54 @@
     const form = document.getElementById("login-form");
     const feedback = document.getElementById("login-feedback");
     const activeSession = document.getElementById("active-session");
+    const recoveryForm = document.getElementById("password-recovery-form");
+    const recoveryLink = document.getElementById("show-password-recovery");
+    const cancelRecovery = document.getElementById("cancel-password-recovery");
 
     if (!form || !feedback) {
       return;
     }
+
+    recoveryLink?.addEventListener("click", function () {
+      const loginEmail = form.elements.email;
+      const recoveryEmail = recoveryForm?.elements.email;
+      if (recoveryEmail && loginEmail?.value) recoveryEmail.value = loginEmail.value;
+      form.hidden = true;
+      recoveryLink.hidden = true;
+      if (recoveryForm) recoveryForm.hidden = false;
+      feedback.textContent = "";
+      feedback.className = "feedback";
+      recoveryEmail?.focus();
+    });
+
+    cancelRecovery?.addEventListener("click", function () {
+      if (recoveryForm) recoveryForm.hidden = true;
+      form.hidden = false;
+      if (recoveryLink) recoveryLink.hidden = false;
+      feedback.textContent = "";
+      feedback.className = "feedback";
+    });
+
+    recoveryForm?.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const submitButton = recoveryForm.querySelector('[type="submit"]');
+      const email = normalizeEmail(new FormData(recoveryForm).get("email"));
+      submitButton.disabled = true;
+      feedback.textContent = "Enviando solicitação...";
+      feedback.className = "feedback";
+
+      try {
+        const response = await window.AgendaGamaSupabase.requestPasswordRecovery(email);
+        if (response.error) throw response.error;
+        feedback.textContent = "Se esse e-mail estiver cadastrado, enviaremos um link para redefinir a senha. Confira também o spam.";
+        feedback.className = "feedback success";
+      } catch (error) {
+        feedback.textContent = error?.message || "Não foi possível enviar o link agora. Tente novamente mais tarde.";
+        feedback.className = "feedback error";
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
 
     if (activeSession) {
       activeSession.hidden = true;
@@ -442,14 +497,40 @@
     const form = document.getElementById("first-access-form");
     const feedback = document.getElementById("first-access-feedback");
     const logoutButton = document.getElementById("first-access-logout");
+    const pageEyebrow = document.getElementById("password-page-eyebrow");
+    const pageTitle = document.getElementById("password-page-title");
+    const pageDescription = document.getElementById("password-page-description");
+    const formTitle = document.getElementById("password-form-title");
+    const formDescription = document.getElementById("password-form-description");
+    const savePasswordButton = document.getElementById("save-password-button");
 
     if (!summary || !form || !feedback) {
       return;
     }
 
     let session = null;
+    const recoveryMode = new URLSearchParams(window.location.search).get("password-recovery") === "1";
+    const changePasswordMode = new URLSearchParams(window.location.search).get("change-password") === "1";
     const openedFromInvite = window.AgendaGamaSupabase?.hasAuthRedirectParameters?.() || false;
-    summary.innerHTML = "<p><strong>Validando convite...</strong></p>";
+    if (recoveryMode) {
+      if (pageEyebrow) pageEyebrow.textContent = "Recuperação de acesso";
+      if (pageTitle) pageTitle.textContent = "Redefina sua senha";
+      if (pageDescription) pageDescription.textContent = "Crie uma nova senha para voltar a acessar o Agenda Gama.";
+      if (formTitle) formTitle.textContent = "Nova senha";
+      if (formDescription) formDescription.textContent = "Escolha a senha que você usará nos próximos acessos.";
+      if (savePasswordButton) savePasswordButton.textContent = "Redefinir senha";
+    }
+    if (changePasswordMode) {
+      if (pageEyebrow) pageEyebrow.textContent = "Segurança da conta";
+      if (pageTitle) pageTitle.textContent = "Altere sua senha";
+      if (pageDescription) pageDescription.textContent = "Defina uma senha nova para proteger seu acesso ao Agenda Gama.";
+      if (formTitle) formTitle.textContent = "Nova senha";
+      if (formDescription) formDescription.textContent = "A alteração vale somente para sua conta do Agenda Gama.";
+      if (savePasswordButton) savePasswordButton.textContent = "Alterar senha";
+    }
+    summary.innerHTML = recoveryMode
+      ? "<p><strong>Validando link de recuperação...</strong></p>"
+      : "<p><strong>Validando convite...</strong></p>";
     form.hidden = true;
 
     if (await isSupabaseEnabled()) {
@@ -459,14 +540,22 @@
           session = await window.AgendaGamaSupabase.waitForSession(15000);
         }
       } catch (error) {
-        summary.innerHTML = "<p><strong>Não foi possível validar este convite.</strong></p>";
-        feedback.textContent = error?.message || "O link pode ter expirado. Solicite o reenvio do convite à escola.";
+        summary.innerHTML = recoveryMode
+          ? "<p><strong>Não foi possível validar este link.</strong></p>"
+          : "<p><strong>Não foi possível validar este convite.</strong></p>";
+        feedback.textContent = error?.message || (recoveryMode
+          ? "O link pode ter expirado. Solicite uma nova recuperação de senha."
+          : "O link pode ter expirado. Solicite o reenvio do convite à escola.");
         feedback.className = "feedback error";
         return;
       }
       if (!session?.user) {
-        summary.innerHTML = "<p><strong>Convite ainda não confirmado.</strong></p>";
-        feedback.textContent = "Abra novamente o link recebido por e-mail. Se o problema continuar, peça à escola para reenviar o convite.";
+        summary.innerHTML = recoveryMode
+          ? "<p><strong>Link de recuperação inválido ou expirado.</strong></p>"
+          : "<p><strong>Convite ainda não confirmado.</strong></p>";
+        feedback.textContent = recoveryMode
+          ? "Volte ao login e solicite um novo link de recuperação."
+          : "Abra novamente o link recebido por e-mail. Se o problema continuar, peça à escola para reenviar o convite.";
         feedback.className = "feedback error";
         return;
       }
@@ -475,7 +564,7 @@
       cachedSession = mapProfileToSession(session.user, profile);
       await refreshSupabaseUsers();
 
-      if (!cachedSession.firstAccessPending && !openedFromInvite) {
+      if (!cachedSession.firstAccessPending && !openedFromInvite && !recoveryMode && !changePasswordMode) {
         await clearSession();
         window.location.href = "../index.html?password-created=1";
         return;
@@ -488,7 +577,7 @@
       }
 
       cachedSession = session;
-      if (!session.firstAccessPending) {
+      if (!session.firstAccessPending && !changePasswordMode) {
         clearLocalSession();
         window.location.href = "../index.html?password-created=1";
         return;
@@ -522,52 +611,63 @@
 
       try {
         if (await isSupabaseEnabled()) {
-          const passwordResult = await window.AgendaGamaSupabase.updatePassword(password, { first_access_pending: false });
+          const passwordResult = await window.AgendaGamaSupabase.updatePassword(
+            password,
+            recoveryMode || changePasswordMode ? undefined : { first_access_pending: false }
+          );
           if (passwordResult.error) {
             feedback.textContent = /auth session missing/i.test(passwordResult.error.message || "")
-              ? "Sua sessão de convite expirou. Abra novamente o link recebido por e-mail ou solicite um novo convite à escola."
+              ? recoveryMode
+                ? "O link de recuperação expirou. Volte ao login e solicite um novo link."
+                : "Sua sessão de convite expirou. Abra novamente o link recebido por e-mail ou solicite um novo convite à escola."
               : passwordResult.error.message || "Não foi possível salvar a nova senha.";
             feedback.className = "feedback error";
             return;
           }
 
-          await window.AgendaGamaSupabase.completeFirstAccess();
+          if (recoveryMode) {
+            await clearSession();
+          } else if (changePasswordMode) {
+            // Keep the signed-in session after changing the password from account settings.
+          } else {
+            await window.AgendaGamaSupabase.completeFirstAccess();
 
-          try {
-            const [responsaveis, professores, equipe] = await Promise.all([
-              window.AgendaGamaSupabase.fetchTable("responsaveis"),
-              window.AgendaGamaSupabase.fetchTable("professores"),
-              window.AgendaGamaSupabase.fetchTable("equipe")
-            ]);
+            try {
+              const [responsaveis, professores, equipe] = await Promise.all([
+                window.AgendaGamaSupabase.fetchTable("responsaveis"),
+                window.AgendaGamaSupabase.fetchTable("professores"),
+                window.AgendaGamaSupabase.fetchTable("equipe")
+              ]);
 
-            const nextResponsaveis = responsaveis
-              .filter((item) => item.auth_user_id === cachedSession.userId)
-              .map((item) => window.AgendaGamaSupabase.saveRow("responsaveis", {
-                ...item,
-                access_status: "Acesso ativo"
-              }));
+              const nextResponsaveis = responsaveis
+                .filter((item) => item.auth_user_id === cachedSession.userId)
+                .map((item) => window.AgendaGamaSupabase.saveRow("responsaveis", {
+                  ...item,
+                  access_status: "Acesso ativo"
+                }));
 
-            const nextProfessores = professores
-              .filter((item) => item.auth_user_id === cachedSession.userId)
-              .map((item) => window.AgendaGamaSupabase.saveRow("professores", {
-                ...item,
-                access_status: "Acesso ativo"
-              }));
+              const nextProfessores = professores
+                .filter((item) => item.auth_user_id === cachedSession.userId)
+                .map((item) => window.AgendaGamaSupabase.saveRow("professores", {
+                  ...item,
+                  access_status: "Acesso ativo"
+                }));
 
-            const nextEquipe = equipe
-              .filter((item) => item.auth_user_id === cachedSession.userId)
-              .map((item) => window.AgendaGamaSupabase.saveRow("equipe", {
-                ...item,
-                access_status: "Acesso ativo"
-              }));
+              const nextEquipe = equipe
+                .filter((item) => item.auth_user_id === cachedSession.userId)
+                .map((item) => window.AgendaGamaSupabase.saveRow("equipe", {
+                  ...item,
+                  access_status: "Acesso ativo"
+                }));
 
-            await Promise.all([...nextResponsaveis, ...nextProfessores, ...nextEquipe]);
-          } catch (error) {
-            // Silencioso para nao bloquear a troca de senha caso a tabela ainda nao esteja populada.
+              await Promise.all([...nextResponsaveis, ...nextProfessores, ...nextEquipe]);
+            } catch (error) {
+              // Silencioso para nao bloquear a troca de senha caso a tabela ainda nao esteja populada.
+            }
+
+            cachedSession.firstAccessPending = false;
+            await clearSession();
           }
-
-          cachedSession.firstAccessPending = false;
-          await clearSession();
         } else {
           const users = getLocalUsers();
           const userIndex = users.findIndex((item) => normalizeEmail(item.email) === normalizeEmail(cachedSession.email));
@@ -587,14 +687,20 @@
           updateLocalAccessStatus("responsaveis", cachedSession.email, "Acesso ativo");
           updateLocalAccessStatus("professores", cachedSession.email, "Acesso ativo");
           updateLocalAccessStatus("equipe", cachedSession.email, "Acesso ativo");
-          clearLocalSession();
+          if (!changePasswordMode) clearLocalSession();
         }
 
-        feedback.textContent = "Senha criada com sucesso. Redirecionando para a tela de login...";
+        feedback.textContent = changePasswordMode
+          ? "Senha alterada com sucesso. Voltando ao Agenda Gama..."
+          : recoveryMode
+          ? "Senha redefinida com sucesso. Redirecionando para o login..."
+          : "Senha criada com sucesso. Redirecionando para a tela de login...";
         feedback.className = "feedback success";
 
         setTimeout(function () {
-          window.location.href = "../index.html?password-created=1&force-logout=1";
+          window.location.href = changePasswordMode
+            ? "./dashboard.html"
+            : "../index.html?password-created=1&force-logout=1";
         }, 700);
       } catch (error) {
         feedback.textContent = /auth session missing/i.test(error?.message || "")
@@ -626,6 +732,15 @@
     if (!roleCanAccessPage(session.role, pageRoles)) {
       window.location.href = dashboardPath();
       return null;
+    }
+
+    if (session.role === "responsaveis" && session.enrollmentAccessStage === "pre_enrollment") {
+      const allowedPages = new Set(["dashboard", "enrollment", "first-access"]);
+      const currentPage = document.body.dataset.page || "";
+      if (!allowedPages.has(currentPage)) {
+        window.location.href = enrollmentPath();
+        return null;
+      }
     }
 
     return session;

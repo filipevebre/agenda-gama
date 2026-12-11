@@ -14,38 +14,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20260716-7">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261029-login-1">
 </head>
 <body class="login-body">
   <main class="login-layout">
-    <section class="login-hero">
-      <span class="eyebrow">Uso escolar inteligente</span>
-      <h1>Agenda Gama</h1>
-      <p>Plataforma escolar com organização moderna para gestão de turmas, equipe, professores, alunos e responsáveis.</p>
-
-      <div class="hero-grid">
-        <article class="hero-card">
-          <h2>Perfis de acesso</h2>
-          <p>Administrador, funcionários, professores e responsáveis com experiência dedicada.</p>
-        </article>
-        <article class="hero-card">
-          <h2>Navegação clara</h2>
-          <p>Menu lateral responsivo com acesso rápido às rotinas escolares mais usadas.</p>
-        </article>
-        <article class="hero-card">
-          <h2>Cadastros organizados</h2>
-          <p>Páginas separadas para manter o módulo de organização simples e objetivo.</p>
-        </article>
-      </div>
-    </section>
-
     <section class="login-panel">
       <div class="login-card">
-        <span class="brand-badge brand-badge-logo">
-          <img src="assets/images/logo-gama.png" alt="Logo do Colegio Gamaliel">
-        </span>
-        <h2>Entrar no sistema</h2>
-        <p id="login-helper-text" class="muted">Entre com o e-mail cadastrado pela escola.</p>
+        <header class="login-brand">
+          <span class="brand-badge brand-badge-logo">
+            <img src="assets/images/logo-gama.png" alt="Logo do Colégio Gamaliel">
+          </span>
+          <div>
+            <strong>Agenda Gama</strong>
+            <span>Gestão escolar</span>
+          </div>
+        </header>
+        <h1>Bem-vindo</h1>
+        <p id="login-helper-text" class="muted">Entre na sua conta.</p>
 
         <form id="login-form" class="stack-md">
           <label class="field">
@@ -58,24 +43,37 @@
             <input type="password" name="password" placeholder="Digite sua senha" required>
           </label>
 
-          <button type="submit" class="btn btn-primary btn-block">Acessar Agenda Gama</button>
+          <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+        </form>
+
+        <button type="button" id="show-password-recovery" class="login-recovery-link">Esqueci minha senha</button>
+
+        <form id="password-recovery-form" class="stack-md" hidden>
+          <p class="muted">Informe seu e-mail cadastrado para receber um link de redefinição.</p>
+          <label class="field">
+            <span>E-mail</span>
+            <input type="email" name="email" autocomplete="email" placeholder="seuemail@exemplo.com" required>
+          </label>
+          <button type="submit" class="btn btn-primary btn-block">Enviar link de recuperação</button>
+          <button type="button" id="cancel-password-recovery" class="btn btn-secondary btn-block">Voltar ao login</button>
         </form>
 
         <div id="login-feedback" class="feedback" aria-live="polite"></div>
         <div id="active-session" class="hint-box" hidden></div>
 
         <div id="demo-users" class="demo-users" hidden></div>
+        <p class="login-privacy-link"><a href="app/politica-de-privacidade.html">Política de Privacidade</a></p>
       </div>
     </section>
   </main>
 
-  <script src="assets/js/config.js?v=20260416-7"></script>
-  <script src="assets/js/supabase.js?v=20260904-1"></script>
-  <script src="assets/js/auth.js?v=20260904-1"></script>
+  <script src="assets/js/config.js?v=20261029-2"></script>
+  <script src="assets/js/supabase.js?v=20261030-login-3"></script>
+  <script src="assets/js/auth.js?v=20261030-login-3"></script>
   <script>
     window.AgendaGamaAuth.mountLogin();
   </script>
-  <script src="/assets/js/pwa.js?v=20260716-1"></script>
+  <script src="/assets/js/pwa.js?v=20261021-2"></script>
 </body>
 </html>
 

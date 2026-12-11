@@ -30,6 +30,7 @@
           <span>Total de alunos</span>
           <strong id="total-alunos">00</strong>
         </article>
+        <a class="btn btn-secondary" href="ex-alunos.html">Ver ex-alunos</a>
         <a class="btn btn-primary" href="cadastro-alunos.html">Novo aluno</a>
       </div>
     </section>
@@ -48,6 +49,7 @@
                 <th>Aluno</th>
                 <th>Matricula</th>
                 <th>Turma</th>
+                <th>Ano letivo</th>
                 <th>Turno</th>
                 <th>Atenção</th>
                 <th>Responsaveis</th>
@@ -56,6 +58,7 @@
             <tbody id="alunos-table-body"></tbody>
           </table>
         </div>
+        <p id="alunos-feedback" class="feedback" hidden aria-live="polite"></p>
         <p id="alunos-empty" class="empty-state" hidden>Nenhum aluno cadastrado ainda.</p>
       </article>
     </section>
@@ -64,9 +67,9 @@
   <script src="../../assets/js/supabase.js?v=20260813-1"></script>
   <script src="../../assets/js/auth.js?v=20260813-1"></script>
   <script src="../../assets/js/app.js?v=20260813-1"></script>
-  <script src="../../assets/js/data-store.js?v=20260821-2"></script>
+  <script src="../../assets/js/data-store.js?v=20261008-1"></script>
   <script src="../../assets/js/student-health.js?v=20260821-2"></script>
-  <script src="../../assets/js/forms.js?v=20260720-1"></script>
+  <script src="../../assets/js/forms.js?v=20261008-1"></script>
   <script>
     window.AgendaGamaApp.mountShell();
 
@@ -137,14 +140,27 @@
         emptyStateId: "alunos-empty",
         totalId: "total-alunos",
         searchInputId: "alunos-search",
-        searchKeys: ["nome", "matricula", "turma", "turno"],
+        feedbackId: "alunos-feedback",
+        searchKeys: ["nome", "matricula", "turma", "ano_letivo", "turno"],
         editPageUrl: "cadastro-alunos.html",
         viewPageUrl: "../perfil-aluno.html",
+        beforeDelete: async function ({ item }) {
+          const confirmed = window.confirm(`Excluir ${item.nome} da lista de alunos?\n\nO aluno será arquivado. O histórico escolar e financeiro será preservado e a exclusão poderá ser revertida pelo banco de dados.`);
+          return { cancel: !confirmed };
+        },
+        customDelete: async function ({ item }) {
+          await window.AgendaGamaDataStore.save("alunos", {
+            ...item,
+            archived_at: new Date().toISOString()
+          }, []);
+          return {};
+        },
         emptyMessage: "Nenhum aluno cadastrado ainda.",
         columns: [
           { key: "nome" },
           { key: "matricula" },
           { key: "turma" },
+          { key: "ano_letivo", type: "tag" },
           { key: "turno", type: "tag" },
           {
             key: "health",

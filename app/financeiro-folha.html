@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2147">
+  <title>Agenda Gama | Folha de pagamento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="../assets/css/styles.css?v=20261110-2">
+  <link rel="stylesheet" href="../assets/css/financial.css?v=20261126-2">
+  <link rel="stylesheet" href="../assets/css/financial-batch.css?v=20261002-1">
+</head>
+<body data-page="financial" data-roles="administrador,funcionarios">
+  <div id="app-shell"></div>
+  <template id="page-template">
+    <section class="page-hero financial-hero">
+      <div><span class="pill">Financeiro · Área restrita</span><h1>Folha de pagamento</h1><p>Registre competências, valores líquidos, aprovações e pagamentos dos funcionários.</p></div>
+      <a class="btn secondary" href="financeiro.html">Voltar ao financeiro</a>
+    </section>
+    <section id="financial-payroll-access-error" class="financial-rule" hidden aria-live="polite">Esta página é restrita aos perfis autorizados do financeiro, administração e direção.</section>
+    <section id="financial-payroll-page" class="financial-dashboard financial-payroll-page" hidden>
+      <div id="financial-payroll-summary" class="financial-dashboard-summary" aria-label="Resumo da folha de pagamento"></div>
+      <section class="financial-dashboard-card">
+        <div class="financial-heading"><div><span>Novo lançamento</span><h2>Pagamento de funcionário</h2></div></div>
+        <form id="financial-payroll-form" class="financial-form">
+          <label>Funcionário<input name="employeeName" maxlength="140" required></label>
+          <label>Competência<input name="referenceMonth" type="month" required></label>
+          <label>Vencimento<input name="dueDate" type="date" required></label>
+          <label>Salário bruto (R$)<input name="grossAmount" type="number" min="0.01" step="0.01" required></label>
+          <label>Descontos (R$)<input name="deductions" type="number" min="0" step="0.01" value="0" required></label>
+          <label class="financial-wide">Observações<textarea name="notes" maxlength="1000" rows="2"></textarea></label>
+          <p class="financial-rule financial-wide">O líquido é calculado como salário bruto menos descontos. Os valores só ficam visíveis aos perfis autorizados.</p>
+          <div id="financial-payroll-feedback" class="financial-wide" aria-live="polite"></div>
+          <button class="btn primary" type="submit">Salvar lançamento</button>
+        </form>
+      </section>
+      <section class="financial-dashboard-card">
+        <div class="financial-heading"><div><span>Histórico</span><h2>Pagamentos registrados</h2></div><label class="financial-payroll-period">Competência<input id="financial-payroll-filter" type="month" aria-label="Filtrar folha por competência"></label></div>
+        <div id="financial-payroll-list" class="financial-list"></div>
+        <p id="financial-payroll-empty" class="financial-empty" hidden>Nenhum lançamento de folha para este período.</p>
+      </section>
+    </section>
+  </template>
+  <script src="../assets/js/config.js?v=20261029-2"></script>
+  <script src="../assets/js/supabase.js?v=20261021-2"></script>
+  <script src="../assets/js/auth.js?v=20260813-1"></script>
+  <script src="../assets/js/app.js?v=20261021-2"></script>
+  <script src="../assets/js/financial-service.js?v=20261126-2"></script>
+  <script src="../assets/js/financial-payroll.js?v=20261126-2"></script>
+  <script>window.AgendaGamaApp.mountShell().then(function () { window.AgendaGamaFinancialPayroll.mount(); });</script>
+</body>
+</html>

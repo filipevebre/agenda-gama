@@ -168,7 +168,7 @@
   top: 0;
   right: 0;
 }
-.attendance-history-row { display: grid; grid-template-columns: minmax(170px, 0.8fr) minmax(220px, 1fr) auto; gap: 18px; align-items: center; padding: 15px 20px; border-bottom: 1px solid var(--border); }
+.attendance-history-row { display: grid; grid-template-columns: minmax(170px, 0.8fr) minmax(220px, 1fr) auto auto; gap: 18px; align-items: center; padding: 15px 20px; border-bottom: 1px solid var(--border); }
 .attendance-history-date,
 .attendance-history-student { display: grid; gap: 3px; }
 .attendance-history-date small,
@@ -177,6 +177,25 @@
 .attendance-history-status.status-absent { background: #fdebec; color: #a23b48; }
 .attendance-history-status.status-late { background: #fff2d8; color: #8c5a08; }
 .attendance-history-status.status-excused { background: #e8f1fb; color: #29639b; }
+.attendance-history-status.status-compensated { background: #e8f1fb; color: #29639b; }
+.attendance-history-action { justify-self: end; }
+
+.attendance-offline-status {
+  margin: 12px 0 16px;
+  padding: 12px 16px;
+  border: 1px solid #b6dfd3;
+  border-radius: 14px;
+  background: #eaf7f2;
+  color: #176b58;
+  font-size: .94rem;
+  line-height: 1.45;
+}
+
+.attendance-offline-status.is-error {
+  border-color: #f0d59c;
+  background: #fff7e7;
+  color: #75520b;
+}
 
 .attendance-report-filters {
   display: grid;
@@ -304,6 +323,8 @@
   .attendance-history-date { grid-column: 1; grid-row: 2; }
   .attendance-history-date strong { font-size: 0.78rem; }
   .attendance-history-status { grid-column: 2; grid-row: 2; }
+  .attendance-history-action { grid-column: 1 / -1; justify-self: stretch; }
+  .attendance-history-action .btn { width: 100%; }
   .attendance-report-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px 15px; }
   .attendance-report-period { align-items: flex-start; flex-direction: column; padding: 11px 15px; }
   .attendance-section-title { padding-inline: 15px; }
@@ -386,8 +407,23 @@
   .attendance-summary-name { grid-column: 1 / -1; }
 }
 
+.attendance-compensation-requests { margin-block: 18px; }
+.attendance-compensation-request-list { display: grid; gap: 12px; }
+.attendance-compensation-request-card { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: #fff; }
+.attendance-compensation-request-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.attendance-compensation-request-head > div { display: grid; gap: 4px; }
+.attendance-compensation-request-head small { color: var(--muted); }
+.attendance-compensation-request-card p { margin: 0; }
+.attendance-request-status { flex: 0 0 auto; padding: 6px 10px; border-radius: 999px; background: #edf2f6; color: #35536a; font-size: .82rem; font-weight: 700; }
+.attendance-request-status.is-pending { background: #fff4d6; color: #845e00; }
+.attendance-request-status.is-approved { background: #e3f5ee; color: #08785e; }
+.attendance-request-status.is-rejected { background: #fde9e7; color: #a33128; }
+.attendance-review-note { margin: 0; }
+.attendance-compensation-request-card .action-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
 @media (max-width: 600px) {
-  #attendance-content-modal .app-modal-close {
+  #attendance-content-modal .app-modal-close,
+  #attendance-compensation-modal .app-modal-close {
     position: fixed;
     top: calc(18px + env(safe-area-inset-top, 0px));
     right: 18px;
@@ -401,4 +437,44 @@
   .attendance-call-head .action-row { grid-template-columns: 1fr; }
   .attendance-call-head #attendance-open-content { grid-column: 1; }
   .attendance-view-switch { display: grid; width: 100%; }
+}
+
+/* Let the attendance page use the document scrollbar instead of a nested pane. */
+body.app-shell-body[data-page="presenca"] {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+body.app-shell-body[data-page="presenca"] .app-shell {
+  height: auto;
+  min-height: 100vh;
+  align-items: start;
+}
+
+body.app-shell-body[data-page="presenca"] .main-content {
+  height: auto;
+  min-height: calc(100vh - 32px);
+  overflow: visible;
+}
+
+body.app-shell-body[data-page="presenca"] .main-stack {
+  position: static;
+  inset: auto;
+  min-height: calc(100vh - 68px);
+}
+
+body.app-shell-body[data-page="presenca"] .page-content {
+  flex: 0 0 auto;
+  min-height: auto;
+  overflow: visible;
+}
+
+@media (min-width: 1101px) {
+  body.app-shell-body[data-page="presenca"] .sidebar {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+  }
 }

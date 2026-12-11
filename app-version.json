@@ -1,6 +1,6 @@
 {
-  "versionCode": 10,
-  "versionName": "1.1.8",
-  "apkUrl": "https://agenda-gama.vercel.app/downloads/agenda-gama-v1.1.8.apk",
-  "releaseNotes": "Permite enviar atividades para a turma inteira ou somente para alunos especificos."
+  "versionCode": 19,
+  "versionName": "1.2.7",
+  "apkUrl": "https://agendagama.web.app/downloads/agenda-gama-1.2.7.apk",
+  "releaseNotes": "Atualização das matrículas e contratos, com seleção de atividades extracurriculares aplicáveis por etapa escolar, além de melhorias gerais."
 }

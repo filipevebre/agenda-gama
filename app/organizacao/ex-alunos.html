@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2147">
+  <meta name="application-name" content="Agenda Gama">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Agenda Gama">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <title>Agenda Gama | Ex-alunos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=20261006-2">
+</head>
+<body data-page="ex-alunos" data-roles="administrador,funcionarios">
+  <div id="app-shell"></div>
+  <template id="page-template">
+    <section class="page-hero">
+      <div>
+        <span class="pill">Organização</span>
+        <h1>Ex-alunos</h1>
+        <p>Consulte alunos arquivados e restaure cadastros quando necessário.</p>
+      </div>
+      <div class="page-actions">
+        <article class="info-card"><span>Total de ex-alunos</span><strong id="total-ex-alunos">00</strong></article>
+        <a class="btn btn-secondary" href="alunos.html">Voltar aos alunos</a>
+      </div>
+    </section>
+    <section>
+      <article class="table-card">
+        <h3>Alunos arquivados</h3>
+        <p>O histórico escolar e financeiro continua preservado.</p>
+        <label class="field search-box"><span>Pesquisar ex-aluno</span><input id="ex-alunos-search" placeholder="Busque por nome, matrícula, turma ou turno"></label>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Aluno</th><th>Matrícula</th><th>Última turma</th><th>Turno</th><th>Arquivado em</th><th>Ações</th></tr></thead>
+            <tbody id="ex-alunos-table-body"></tbody>
+          </table>
+        </div>
+        <p id="ex-alunos-feedback" class="feedback" hidden aria-live="polite"></p>
+        <p id="ex-alunos-empty" class="empty-state" hidden>Nenhum ex-aluno encontrado.</p>
+      </article>
+    </section>
+  </template>
+  <script src="../../assets/js/config.js?v=20260415-4"></script>
+  <script src="../../assets/js/supabase.js?v=20260813-1"></script>
+  <script src="../../assets/js/auth.js?v=20260813-1"></script>
+  <script src="../../assets/js/app.js?v=20261008-1"></script>
+  <script src="../../assets/js/archived-students.js?v=20261008-1"></script>
+  <script>window.AgendaGamaApp.mountShell().then(function () { window.AgendaGamaArchivedStudents.mount(); });</script>
+  <script src="/assets/js/pwa.js?v=20260716-1"></script>
+</body>
+</html>

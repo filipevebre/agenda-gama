@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const attendance = await readFile(new URL("../assets/js/attendance.js", import.meta.url), "utf8");
+const supabase = await readFile(new URL("../assets/js/supabase.js", import.meta.url), "utf8");
+const page = await readFile(new URL("../app/presenca.html", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261022183734_attendance_edit_audit.sql", import.meta.url), "utf8");
+const shiftMigration = await readFile(new URL("../supabase/migrations/20261027180000_attendance_sessions_by_shift.sql", import.meta.url), "utf8");
+
+assert.match(attendance, /session\?\.status === "completed" && !session\.pendingOffline && values\.date < todayKey\(\)/);
+assert.match(attendance, /function normalizeTurmaName\(value\)/);
+assert.match(attendance, /const uniqueNames = new Map\(\)/);
+assert.match(attendance, /replace\(\/\(\\d\+\)\\s\*\[°ºo\]\\s\*\(\?=ano\)\/gi, "\$1º"\)/);
+const normalizeTurmaSource = attendance.match(/function normalizeTurmaName\(value\)\s*\{[\s\S]*?\n  \}/)?.[0];
+assert.ok(normalizeTurmaSource, "normalizeTurmaName function should exist");
+const normalizeTurmaName = new Function(`${normalizeTurmaSource}; return normalizeTurmaName;`)();
+assert.equal(normalizeTurmaName("1ºAno"), normalizeTurmaName("1oAno"));
+assert.equal(normalizeTurmaName("1º Ano"), normalizeTurmaName("1°Ano"));
+assert.match(attendance, /begin_attendance_session_edit/);
+assert.match(attendance, /finish_attendance_session_edit/);
+assert.match(attendance, /indexedDB\.open\(OFFLINE_DB/);
+assert.match(attendance, /window\.addEventListener\("online"/);
+assert.match(attendance, /já existe uma chamada diferente no servidor/i);
+assert.match(attendance, /function attendanceClasses\(\)/);
+assert.match(attendance, /return Boolean\(item\.turno\) \|\|/);
+assert.match(attendance, /function sessionMatchesSlot\(session, values\)/);
+assert.match(attendance, /function academicYearFromDate\(value\)/);
+assert.match(attendance, /studentAcademicYear\(student\) === selectedAcademicYear/);
+assert.match(attendance, /state\.students = results\[0\] \|\| \[\]/, "the offline snapshot must retain students from every school year");
+assert.match(attendance, /turno: values\.turno/);
+assert.match(attendance, /normalizeTurno\(session\.turno\) === normalizeTurno\(item\.session\.turno\)/);
+assert.match(page, /Turma e turno/);
+assert.match(supabase, /async function callRpc\(name, params\)/);
+assert.match(page, /attendance-edit-reason/);
+assert.match(page, /attendance-offline-status/);
+assert.match(migration, /create table if not exists public\.attendance_session_edit_audit/i);
+assert.match(migration, /target_session\.attendance_date >= \(now\(\) at time zone 'America\/Sao_Paulo'\)::date/i);
+assert.match(migration, /current_professor_has_turma\(target_session\.turma\)/i);
+assert.match(migration, /before insert or update or delete on public\.attendance_records/i);
+assert.match(migration, /before update or delete on public\.attendance_sessions/i);
+assert.match(migration, /revoke all on function public\.begin_attendance_session_edit\(uuid, text\) from public, anon/i);
+assert.match(shiftMigration, /add column if not exists turno text not null default ''/i);
+assert.match(shiftMigration, /attendance_date, turma, turno/i);
+
+console.log("attendance historical edit and offline queue contract: ok");

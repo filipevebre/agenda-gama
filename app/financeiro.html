@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2147">
+  <title>Agenda Gama | Financeiro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=20261110-2">
+  <link rel="stylesheet" href="../assets/css/financial.css?v=20261126-2">
+  <link rel="stylesheet" href="../assets/css/financial-batch.css?v=20261002-1">
+</head>
+<body data-page="financial" data-roles="administrador,funcionarios,responsaveis">
+  <div id="app-shell"></div>
+  <template id="page-template">
+    <section class="page-hero financial-hero">
+      <div><span class="pill">Financeiro</span><h1 id="financial-title">Mensalidades e cobranças</h1><p id="financial-description">Acompanhe valores, vencimentos e pagamentos.</p></div>
+      <div id="financial-environment-card" class="financial-environment"><span>Ambiente</span><strong id="financial-environment">Mock</strong></div>
+    </section>
+    <section id="financial-summary" class="financial-summary" aria-label="Resumo financeiro"></section>
+    <section id="financial-control" class="financial-control" hidden>
+      <div id="financial-control-nav" class="financial-control-nav"><button class="btn secondary" type="button" data-financial-view="dashboard" hidden>Visão geral</button><button class="btn secondary" type="button" data-financial-view="payables" hidden>Contas a pagar</button><a class="btn secondary" data-financial-link="payroll" href="financeiro-folha.html" hidden>Folha de pagamento</a><button class="btn secondary" type="button" data-financial-view="statements" hidden>Extratos e modelos</button><button class="btn primary" type="button" data-financial-view="charges">Cobranças</button><button class="btn secondary" type="button" data-financial-view="remittances">Remessas</button><button class="btn secondary" type="button" data-financial-view="delinquency">Inadimplência</button><button class="btn secondary" type="button" data-financial-view="agreements">Acordos</button></div>
+      <section id="financial-dashboard-panel" class="financial-dashboard" hidden>
+        <div class="financial-dashboard-heading"><div><span>Painel gerencial</span><h2>Entradas, saídas e saldo</h2><p>Recebimentos confirmados no banco e despesas registradas pela equipe autorizada.</p></div><button id="financial-dashboard-export" class="btn secondary" type="button">Exportar movimentações</button></div>
+        <div id="financial-payables-alert-banner" class="financial-payables-alert" hidden></div>
+        <div class="financial-dashboard-filters">
+          <label>De<input id="financial-dashboard-start" type="date"></label>
+          <label>Até<input id="financial-dashboard-end" type="date"></label>
+          <button id="financial-dashboard-apply" class="btn primary" type="button">Aplicar filtros</button>
+          <label class="financial-dashboard-search">Filtrar movimentações<input id="financial-dashboard-search" type="search" placeholder="Descrição, aluno, fornecedor ou categoria"></label>
+          <label>Tipo<select id="financial-dashboard-direction"><option value="">Entradas e saídas</option><option value="income">Entradas</option><option value="expense">Saídas</option></select></label>
+          <label>Categoria<select id="financial-dashboard-category"><option value="">Todas as categorias</option></select></label>
+        </div>
+        <p id="financial-dashboard-feedback" class="financial-dashboard-feedback" aria-live="polite"></p>
+        <div id="financial-dashboard-summary" class="financial-dashboard-summary" aria-label="Indicadores financeiros"></div>
+        <div class="financial-dashboard-charts">
+          <section class="financial-dashboard-card financial-monthly-chart"><div class="financial-heading"><div><span>Fluxo de caixa</span><h3>Movimentação mensal</h3></div><small>Valores confirmados</small></div><div id="financial-monthly-chart" class="financial-monthly-bars" role="img" aria-label="Gráfico mensal de entradas e saídas"></div><div class="financial-chart-legend"><span><i class="is-income"></i>Entradas</span><span><i class="is-expense"></i>Saídas</span></div></section>
+          <section class="financial-dashboard-card"><div class="financial-heading"><div><span>Composição</span><h3>Saídas por categoria</h3></div></div><div id="financial-expense-chart" class="financial-expense-chart"></div></section>
+        </div>
+        <section class="financial-dashboard-card financial-expense-entry">
+          <div class="financial-heading"><div><span>Despesas</span><h3>Registrar uma saída já realizada</h3></div></div>
+          <p class="financial-rule">Use esta opção para gastos que não foram cadastrados em “Contas a pagar”. Evite lançar novamente uma conta ou folha já registrada para não duplicar o caixa.</p>
+          <div class="financial-custom-category"><label for="financial-expense-new-category">Criar categoria de saída</label><div><input id="financial-expense-new-category" maxlength="60" placeholder="Ex.: Material escolar"><button id="financial-expense-add-category" class="btn secondary" type="button">Adicionar</button></div><small id="financial-expense-category-feedback" aria-live="polite"></small><div class="financial-category-manage-list" data-category-manager="expense"></div></div>
+          <form id="financial-expense-form" class="financial-form">
+            <label>Descrição<input name="description" maxlength="140" required placeholder="Ex.: compra de material"></label>
+            <label>Categoria<select name="category" required><option value="supplies">Materiais</option><option value="personnel">Pessoal</option><option value="utilities">Contas e serviços</option><option value="meals">Alimentação</option><option value="maintenance">Manutenção</option><option value="transport">Transporte</option><option value="software">Sistemas e tecnologia</option><option value="taxes">Impostos e taxas</option><option value="other">Outras</option></select></label>
+            <label>Valor (R$)<input name="amount" type="number" min="0.01" step="0.01" required></label>
+            <label>Data<input name="occurredOn" type="date" required></label>
+            <label>Fornecedor<input name="vendor" maxlength="120"></label>
+            <label class="financial-wide">Observações<textarea name="notes" maxlength="1000" rows="2"></textarea></label>
+            <div id="financial-expense-feedback" class="financial-wide" aria-live="polite"></div>
+            <button class="btn primary" type="submit">Salvar saída</button>
+          </form>
+        </section>
+        <section class="financial-dashboard-card financial-transactions-card"><div class="financial-heading"><div><span>Dados do período</span><h3>Movimentações</h3></div><small id="financial-dashboard-count"></small></div><div id="financial-dashboard-transactions" class="financial-dashboard-transactions"></div><p id="financial-dashboard-empty" class="financial-empty" hidden>Nenhuma movimentação encontrada no período.</p></section>
+      </section>
+      <section id="financial-payables-panel" class="financial-dashboard financial-payables-panel" hidden>
+        <header class="financial-dashboard-heading"><div><span>Contas e compromissos</span><h2>Contas a pagar</h2><p>Acompanhe vencimentos, recorrência, aprovações e pagamentos.</p></div></header>
+        <div id="financial-payables-summary" class="financial-dashboard-summary" aria-label="Resumo das contas a pagar"></div>
+        <section class="financial-dashboard-card"><div class="financial-heading"><div><span>Novo lançamento</span><h3>Cadastrar conta</h3></div></div>
+          <div class="financial-custom-category"><label for="financial-payable-new-category">Criar categoria de conta a pagar</label><div><input id="financial-payable-new-category" maxlength="60" placeholder="Ex.: Material didático"><button id="financial-payable-add-category" class="btn secondary" type="button">Adicionar categoria</button></div><small id="financial-payable-category-feedback" aria-live="polite"></small><div class="financial-category-manage-list" data-category-manager="expense"></div></div>
+          <form id="financial-payable-form" class="financial-form">
+            <label>Descrição<input name="description" maxlength="140" required placeholder="Ex.: Conta de energia"></label>
+            <label>Categoria<select name="category" required><option value="utilities">Contas e serviços</option><option value="personnel">Pessoal</option><option value="supplies">Materiais</option><option value="meals">Alimentação</option><option value="maintenance">Manutenção</option><option value="transport">Transporte</option><option value="software">Sistemas e tecnologia</option><option value="taxes">Impostos e taxas</option><option value="other">Outras</option></select></label>
+            <label>Valor (R$)<input name="amount" type="number" min="0.01" step="0.01" required></label>
+            <label>Fornecedor<input name="vendor" maxlength="120"></label>
+            <label>Vencimento<input name="dueDate" type="date" required></label>
+            <label>Meio previsto<select name="paymentMethod"><option value="">A definir</option><option value="pix">Pix</option><option value="bank_transfer">Transferência</option><option value="boleto">Boleto</option><option value="card">Cartão</option><option value="cash">Dinheiro</option><option value="other">Outro</option></select></label>
+            <label class="financial-recurring-toggle"><input name="recurring" type="checkbox"> Conta recorrente</label>
+            <label data-recurring-fields hidden>Frequência<select name="frequency"><option value="monthly">Mensal</option><option value="yearly">Anual</option></select></label>
+            <label data-recurring-fields hidden>Repetir até<input name="recurrenceUntil" type="date"></label>
+            <label class="financial-wide">Observações<textarea name="notes" maxlength="1000" rows="2"></textarea></label>
+            <p class="financial-rule financial-wide">O sistema mostra alertas de vencimento ao abrir esta área. Cada ocorrência recorrente pode ser paga ou aprovada separadamente.</p>
+            <div id="financial-payable-feedback" class="financial-wide" aria-live="polite"></div>
+            <button class="btn primary" type="submit">Salvar conta</button>
+          </form>
+        </section>
+        <section class="financial-dashboard-card"><div class="financial-heading"><div><span>Agenda de pagamentos</span><h3>Contas cadastradas</h3></div><div class="financial-payable-filters"><input id="financial-payable-search" type="search" placeholder="Buscar conta ou fornecedor" aria-label="Buscar conta ou fornecedor"><label class="financial-payable-date">De<input id="financial-payable-date-from" type="date" aria-label="Data inicial do período"></label><label class="financial-payable-date">Até<input id="financial-payable-date-to" type="date" aria-label="Data final do período"></label><button id="financial-payable-period-clear" class="btn secondary" type="button">Limpar período</button><select id="financial-payable-status" aria-label="Filtrar contas"><option value="">Todos os status</option><option value="open">Em aberto</option><option value="overdue">Em atraso</option><option value="awaiting_approval">Aguardando aprovação</option><option value="paid">Pagas</option><option value="cancelled">Excluídas</option></select></div></div><div id="financial-payables-list" class="financial-list"></div><p id="financial-payables-empty" class="financial-empty" hidden>Nenhuma conta encontrada.</p></section>
+      </section>
+      <div id="financial-recurring-amount-modal" class="financial-modal" hidden>
+        <div class="financial-modal-card" role="dialog" aria-modal="true" aria-labelledby="financial-recurring-amount-heading">
+          <button id="financial-recurring-amount-close" class="financial-modal-close" type="button" aria-label="Fechar">×</button>
+          <span>Conta recorrente</span><h2 id="financial-recurring-amount-heading">Editar valor</h2><p id="financial-recurring-amount-title"></p>
+          <form id="financial-recurring-amount-form" class="financial-form">
+            <input name="payableId" type="hidden">
+            <label>Valor atualizado (R$)<input name="amount" type="number" min="0.01" step="0.01" required></label>
+            <label>Aplicar alteração<select name="scope"><option value="single">Somente esta conta</option><option value="future_open">Esta e as próximas em aberto</option></select></label>
+            <p class="financial-rule financial-wide">Contas já pagas e as que aguardam aprovação não serão alteradas.</p>
+            <div id="financial-recurring-amount-feedback" class="financial-wide" aria-live="polite"></div>
+            <button class="btn primary" type="submit">Salvar valor</button>
+          </form>
+        </div>
+      </div>
+      <section id="financial-bank-statements-panel" class="financial-bank-statements" hidden>
+        <header class="financial-dashboard-heading"><div><span>Importação manual, sem API bancária</span><h2>Extratos e modelos CSV</h2><p>Crie um modelo por banco e formato de arquivo. O app não solicita nem guarda senha bancária.</p></div></header>
+        <div class="financial-dashboard-card financial-statement-import-card">
+          <div class="financial-heading"><div><span>Importar movimentações</span><h3>Selecione um modelo e o arquivo do extrato</h3></div></div>
+          <p class="financial-rule">Informe o período completo coberto pelo arquivo. Após importar, o extrato será a fonte do fluxo de caixa nesse período para evitar duplicar pagamentos já registrados.</p>
+          <div class="financial-custom-category"><label>Nova categoria para o extrato</label><div><select id="financial-statement-new-category-direction" aria-label="Tipo da categoria"><option value="expense">Saída</option><option value="income">Entrada</option></select><input id="financial-statement-new-category" maxlength="60" placeholder="Ex.: Doação"><button id="financial-statement-add-category" class="btn secondary" type="button">Adicionar categoria</button></div><small id="financial-statement-category-feedback" aria-live="polite"></small><div class="financial-category-manage-list" data-category-manager="all"></div></div>
+          <form id="financial-statement-import-form" class="financial-form">
+            <label>Modelo do extrato<select name="templateId" required><option value="">Selecione um modelo</option></select></label>
+            <label>Arquivo do extrato (CSV ou Excel .xlsx)<input name="statementFile" type="file" accept=".csv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>
+            <label>Período inicial<input name="coverageStart" type="date" required></label>
+            <label>Período final<input name="coverageEnd" type="date" required></label>
+            <div class="financial-wide financial-csv-actions"><button id="financial-statement-preview-button" class="btn secondary" type="button">Ler e conferir arquivo</button><button id="financial-statement-confirm" class="btn primary" type="submit" disabled>Confirmar importação</button></div>
+          </form>
+          <p id="financial-statement-feedback" class="financial-dashboard-feedback" aria-live="polite"></p>
+          <section id="financial-statement-preview" class="financial-statement-preview" hidden>
+            <div id="financial-statement-preview-summary" class="financial-statement-preview-summary"></div>
+            <div class="financial-csv-actions"><button id="financial-statement-select-expenses" class="btn secondary" type="button">Marcar todas as saídas</button><button id="financial-statement-clear-selection" class="btn secondary" type="button">Desmarcar tudo</button></div>
+            <div class="financial-statement-table-wrap"><table class="financial-statement-table"><thead><tr><th>Importar</th><th>Data</th><th>Movimento</th><th>Descrição</th><th>Categoria</th><th>Valor</th></tr></thead><tbody id="financial-statement-preview-rows"></tbody></table></div>
+            <p id="financial-statement-skipped" class="financial-rule"></p>
+          </section>
+        </div>
+        <div class="financial-dashboard-charts financial-statement-lower-grid">
+          <section class="financial-dashboard-card">
+            <div class="financial-heading"><div><span>Configuração</span><h3>Modelos cadastrados</h3></div><button id="financial-template-new" class="btn primary" type="button">Novo modelo</button></div>
+            <div id="financial-csv-templates-list" class="financial-csv-template-list"></div>
+            <form id="financial-csv-template-form" class="financial-form financial-csv-template-form" hidden>
+              <label>Banco<input name="bankName" maxlength="100" required placeholder="Ex.: Santander"></label>
+              <label>Nome do modelo<input name="templateName" maxlength="100" required placeholder="Ex.: Extrato conta corrente CSV"></label>
+              <label class="financial-wide">Arquivo de exemplo (CSV ou Excel .xlsx)<input name="sampleFile" type="file" accept=".csv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>
+              <label>Separador<select name="delimiter"><option value="auto">Detectar automaticamente</option><option value=";">Ponto e vírgula (;)</option><option value=",">Vírgula (,)</option><option value="&#9;">Tabulação</option><option value="|">Barra vertical (|)</option></select></label>
+              <label>Arquivo possui cabeçalho<input name="hasHeader" type="checkbox" checked></label>
+              <label>Linha do cabeçalho<select name="headerRowIndex"><option value="0">Linha 1</option></select></label>
+              <label>Formato da data<select name="dateFormat"><option value="dmy">Dia/mês/ano</option><option value="ymd">Ano-mês-dia</option></select></label>
+              <label>Formato decimal<select name="decimalFormat"><option value="comma">Vírgula decimal (1.234,56)</option><option value="dot">Ponto decimal (1,234.56)</option></select></label>
+              <label class="financial-wide">Como o arquivo indica débito/crédito<select name="amountMode"><option value="signed">Uma coluna com valor negativo/positivo</option><option value="direction">Valor e outra coluna indicando D/C</option><option value="split">Colunas separadas de débito e crédito</option></select></label>
+              <div class="financial-wide financial-csv-column-mapping" hidden>
+                <label>Coluna da data<select name="dateColumn" required></select></label>
+                <label>Coluna da descrição<select name="descriptionColumn" required></select></label>
+                <label data-mode-field="amount">Coluna do valor<select name="amountColumn"></select></label>
+                <label data-mode-field="direction">Coluna débito/crédito<select name="directionColumn"></select></label>
+                <label data-mode-field="direction">Valor que significa crédito<input name="creditValue" value="C" maxlength="30"></label>
+                <label data-mode-field="direction">Valor que significa débito<input name="debitValue" value="D" maxlength="30"></label>
+                <label data-mode-field="split">Coluna de débito<select name="debitColumn"></select></label>
+                <label data-mode-field="split">Coluna de crédito<select name="creditColumn"></select></label>
+                <label>Coluna de identificador (opcional)<select name="referenceColumn"></select></label>
+                <label>Categoria padrão para débitos<select name="defaultExpenseCategory"><option value="other">Outras</option><option value="personnel">Pessoal</option><option value="utilities">Contas e serviços</option><option value="supplies">Materiais</option><option value="meals">Alimentação</option><option value="maintenance">Manutenção</option><option value="transport">Transporte</option><option value="software">Sistemas e tecnologia</option><option value="taxes">Impostos e taxas</option></select></label>
+              </div>
+              <p id="financial-csv-sample-feedback" class="financial-wide financial-dashboard-feedback" aria-live="polite"></p>
+              <div class="financial-wide financial-csv-actions"><button id="financial-csv-save-template" class="btn primary" type="submit" disabled>Salvar modelo</button><button id="financial-csv-cancel-template" class="btn secondary" type="button">Cancelar</button></div>
+            </form>
+          </section>
+          <section class="financial-dashboard-card"><div class="financial-heading"><div><span>Histórico</span><h3>Importações recentes</h3></div></div><div id="financial-bank-imports-list" class="financial-bank-imports-list"></div></section>
+        </div>
+      </section>
+      <section id="financial-remittances-panel" class="panel" hidden><div class="financial-heading"><div><span>Santander H7815 v8.5</span><h2>Remessas para aprovação</h2></div><small id="financial-remittances-count"></small></div><p class="financial-rule">A criação não envia nada ao banco. Aprovação e dados homologados são obrigatórios antes de gerar o arquivo.</p><div id="financial-remittances-list" class="financial-list"></div></section>
+      <section id="financial-delinquency-panel" class="panel" hidden><div class="financial-heading"><div><span>Controle de cobrança</span><h2>Inadimplentes</h2></div><small id="financial-delinquency-count"></small></div><div id="financial-aging" class="financial-aging"></div><div id="financial-delinquency-list" class="financial-list"></div></section>
+      <section id="financial-agreements-panel" class="panel" hidden><div class="financial-heading"><div><span>Negociações</span><h2>Acordos</h2></div><small id="financial-agreements-count"></small></div><div id="financial-agreements-list" class="financial-list"></div></section>
+    </section>
+    <section class="panel financial-toolbar">
+      <label>Buscar<input id="financial-search" type="search" placeholder="Aluno ou descrição"></label>
+      <label>Status<select id="financial-status"><option value="">Todos</option><option value="pending">Pendente</option><option value="overdue">Vencida</option><option value="paid">Paga</option><option value="draft">Rascunho</option><option value="cancelled">Cancelada</option></select></label>
+      <label>Tipo<select id="financial-type"><option value="">Todos</option><option value="tuition">Mensalidade</option><option value="enrollment_fee">Matrícula</option><option value="other">Cobrança avulsa</option></select></label>
+      <label>Ano<input id="financial-year" type="number" min="2020" max="2100"></label>
+      <button id="financial-export" class="btn secondary" type="button">Exportar CSV</button>
+      <button id="financial-remittance" class="btn secondary" type="button" disabled>Gerar remessa (0)</button>
+      <button id="financial-new" class="btn primary" type="button">Nova cobrança</button>
+    </section>
+    <section id="financial-form-panel" class="panel financial-form-panel" hidden>
+      <div class="financial-heading"><div><span>Nova cobrança</span><h2>Gere mensalidades ou cobranças avulsas</h2></div><button id="financial-close" class="btn secondary" type="button">Fechar</button></div>
+      <div class="financial-student-picker financial-wide">
+        <label for="financial-student-search">Aluno(s)</label>
+        <input id="financial-student-search" type="search" autocomplete="off" placeholder="Digite nome, matrícula ou turma" aria-controls="financial-student-options" aria-expanded="false">
+        <div id="financial-student-options" class="financial-student-options" role="listbox" hidden></div>
+        <div id="financial-selected-students" class="financial-selected-students" aria-live="polite"></div>
+      </div>
+      <div class="financial-control-nav" aria-label="Tipo de cobrança">
+        <button class="btn primary" type="button" data-charge-form="tuition">Mensalidades</button>
+        <button class="btn secondary" type="button" data-charge-form="custom">Cobrança avulsa</button>
+      </div>
+      <form id="financial-form" class="financial-form">
+        <label>Ano letivo<input name="academicYear" type="number" min="2020" max="2100" required></label>
+        <label>Mês inicial<select name="startMonth" required></select></label>
+        <label>Mês final<select name="endMonth" required></select></label>
+        <label>Valor mensal (R$)<input name="monthlyAmount" type="number" min="0.01" step="0.01" required></label>
+        <label>Nome no boleto<input name="description" type="text" maxlength="70" value="Mensalidade" required></label>
+        <label>Tipo de desconto<select name="monthlyDiscountMode"><option value="amount">Valor em reais</option><option value="percent">Percentual (%)</option></select></label>
+        <label>Desconto antecipado<input name="monthlyDiscount" type="number" min="0" step="0.01" inputmode="decimal" value="0"></label>
+        <label>Dias antes do vencimento<input name="discountDaysBeforeDue" type="number" min="1" max="90" value="5"></label>
+        <label>Dia de vencimento<input name="dueDay" type="number" min="1" max="31" required></label>
+        <label>Método<select name="paymentMethod" required><option value="boleto">Boleto Santander</option></select></label>
+        <p class="financial-rule financial-wide">Cada competência gera uma cobrança independente, nunca parcelas. Exemplo: junho a dezembro gera sete mensalidades. Matrícula, quando necessária, deve ser criada separadamente.</p>
+        <div id="financial-batch-feedback" class="financial-wide" aria-live="polite"></div>
+        <button class="btn primary" type="submit">Gerar mensalidades</button>
+      </form>
+      <form id="financial-custom-form" class="financial-form" hidden>
+        <label>Descrição do boleto<input name="description" type="text" maxlength="100" placeholder="Ex.: Material didático" required></label>
+        <label>Ano de referência<input name="academicYear" type="number" min="2020" max="2100" required></label>
+        <label>Valor (R$)<input name="amount" type="number" min="0.01" step="0.01" required></label>
+        <label>Vencimento<input name="dueDate" type="date" required></label>
+        <label>Tipo de desconto<select name="discountMode"><option value="amount">Valor em reais</option><option value="percent">Percentual (%)</option></select></label>
+        <label>Desconto até o vencimento<input name="discount" type="number" min="0" step="0.01" inputmode="decimal" value="0"></label>
+        <label>Data limite do desconto<input name="discountDeadline" type="date"></label>
+        <p class="financial-rule financial-wide">Escolha um valor em reais ou um percentual. O percentual é convertido em reais sobre o valor da cobrança e informado ao banco como desconto fixo, válido até a data escolhida. A cobrança fica como rascunho até a equipe clicar em “Cobrar”.</p>
+        <div id="financial-custom-feedback" class="financial-wide" aria-live="polite"></div>
+        <button class="btn primary" type="submit">Criar cobrança avulsa</button>
+      </form>
+    </section>
+    <section class="panel financial-list-panel">
+      <div class="financial-heading"><div><span>Histórico</span><h2 id="financial-list-title">Cobranças</h2></div><small id="financial-count"></small></div>
+      <div id="financial-list" class="financial-list"></div>
+      <p id="financial-empty" class="financial-empty" hidden>Nenhuma cobrança encontrada.</p>
+    </section>
+    <div id="financial-modal" class="financial-modal" hidden>
+      <div class="financial-modal-card financial-issue-card" role="dialog" aria-modal="true" aria-labelledby="financial-modal-title">
+        <header class="financial-modal-header"><button id="financial-modal-close" class="financial-modal-close" type="button" aria-label="Fechar">×</button><span>Pagamento</span><h2 id="financial-modal-title">Emitir cobrança</h2><p id="financial-modal-description">Confira os dados do responsável antes de emitir.</p></header>
+        <div class="financial-student-tools"><div><strong id="financial-modal-student">Aluno</strong><small>Consulte a ficha protegida para preencher CPF e endereço.</small></div><button id="financial-consult-documents" class="btn secondary" type="button">Consultar documentos do aluno</button></div>
+        <section id="financial-student-documents" class="financial-documents-panel" hidden aria-live="polite"></section>
+        <form id="financial-billing-form" class="financial-form financial-billing-form">
+          <label class="financial-wide">Nome do responsável<input name="billingName" required maxlength="40"></label><label>CPF ou CNPJ<input name="billingDocument" inputmode="numeric" required></label><label>E-mail<input name="billingEmail" type="email" required></label><label class="financial-wide">Endereço e número<input name="billingAddress" required maxlength="40"></label><label>Bairro<input name="billingDistrict" required maxlength="30"></label><label>Cidade<input name="billingCity" required maxlength="20"></label><label>UF<input name="billingState" required maxlength="2" placeholder="SP"></label><label>CEP<input name="billingPostalCode" inputmode="numeric" required placeholder="00000-000"></label>
+        </form>
+        <footer class="financial-modal-footer"><div id="financial-payment-result" aria-live="polite"></div><div id="financial-methods" class="financial-methods"><button type="button" data-method="boleto_pix">Emitir boleto com Pix</button></div></footer>
+      </div>
+    </div>
+    <div id="agreement-modal" class="financial-modal" hidden><div class="financial-modal-card" role="dialog" aria-modal="true" aria-labelledby="agreement-title"><button id="agreement-close" class="financial-modal-close" type="button" aria-label="Fechar">×</button><span>Negociação</span><h2 id="agreement-title">Criar acordo</h2><p id="agreement-summary"></p><form id="agreement-form" class="financial-form"><input name="accountId" type="hidden"><label>Parcelas do acordo<input name="installments" type="number" min="1" max="24" value="1" required></label><label>Primeiro vencimento<input name="firstDueDate" type="date" required></label><label>Desconto (R$)<input name="discount" type="number" min="0" step="0.01" value="0"></label><label>Acréscimo (R$)<input name="fee" type="number" min="0" step="0.01" value="0"></label><label class="financial-wide">Observações<textarea name="notes" rows="3" maxlength="1000"></textarea></label><p class="financial-rule financial-wide">As cobranças originais permanecem registradas. As parcelas pertencem somente ao acordo.</p><div id="agreement-feedback" class="financial-wide"></div><button class="btn primary" type="submit">Salvar acordo</button></form></div></div>
+  </template>
+  <script src="../assets/js/config.js?v=20261029-2"></script>
+  <script src="../assets/js/supabase.js?v=20261021-2"></script>
+  <script src="../assets/js/auth.js?v=20260813-1"></script>
+  <script src="../assets/js/data-store.js?v=20260821-2"></script>
+  <script src="../assets/js/app.js?v=20261021-2"></script>
+  <script src="../assets/js/financial-csv-import.js?v=20261126-2"></script>
+  <script src="../assets/js/financial-service.js?v=20261126-2"></script>
+  <script src="../assets/js/financial.js?v=20261126-2"></script>
+  <script>window.AgendaGamaApp.mountShell().then(function () { window.AgendaGamaFinancial.mount(); });</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = "agenda-gama-pwa-v49";
+const CACHE_NAME = "agenda-gama-pwa-v105";
 const PRECACHE_URLS = [
   "/",
   "/index.html",
@@ -7,9 +7,13 @@ const PRECACHE_URLS = [
   "/assets/css/calendar-attendance.css",
   "/assets/css/grades.css",
   "/assets/css/class-journal.css",
+  "/assets/css/enrollment.css",
+  "/assets/css/financial.css",
+  "/assets/css/financial-batch.css",
   "/assets/js/pwa.js",
   "/assets/js/config.js",
   "/assets/js/supabase.js",
+  "/assets/js/confirm-access.js",
   "/assets/js/auth.js",
   "/assets/js/app.js",
   "/assets/js/data-store.js",
@@ -19,6 +23,10 @@ const PRECACHE_URLS = [
   "/assets/js/attendance.js",
   "/assets/js/gradebook.js",
   "/assets/js/class-journal.js",
+  "/assets/js/enrollment.js",
+  "/assets/js/financial-service.js",
+  "/assets/js/financial-csv-import.js",
+  "/assets/js/financial.js",
   "/assets/js/communication.js",
   "/assets/js/comunicados.js",
   "/assets/js/diario.js",
@@ -47,7 +55,10 @@ const PRECACHE_URLS = [
   "/app/atividades.html",
   "/app/cardapio.html",
   "/app/formularios.html",
+  "/app/minha-matricula.html",
+  "/app/financeiro.html",
   "/app/criar-senha.html",
+  "/app/confirmar-acesso.html",
   "/app/organizacao/turmas.html",
   "/app/organizacao/disciplinas.html",
   "/app/organizacao/equipe.html",
@@ -151,6 +162,11 @@ self.addEventListener("fetch", function (event) {
   }
 
   if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  if (url.pathname === "/assets/js/financial.js" || url.pathname === "/assets/js/financial-service.js" || url.pathname === "/assets/js/financial-csv-import.js") {
+    event.respondWith(networkFirst(request));
     return;
   }
 

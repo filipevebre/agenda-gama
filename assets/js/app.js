@@ -1,6 +1,7 @@
 (function () {
   const SIDEBAR_STATE_KEY = "agenda-gama-sidebar-collapsed";
   const NOTIFICATIONS_KEY = "agenda-gama-notifications";
+  const NOTIFICATION_ACKNOWLEDGEMENTS_KEY = "agenda-gama-notification-acknowledgements";
   const NOTICE_STORAGE_KEY = "agenda-gama-notices";
   const NOTICE_VIEW_KEY = "agenda-gama-notice-view";
   const DIARY_STORAGE_KEY = "agenda-gama-diario";
@@ -9,9 +10,6 @@
   const THREAD_STATE_KEY = "agenda-gama-message-thread-state";
   const MESSAGE_PREFIX = "AGAMA_MESSAGE::";
   const NOTIFICATION_REFRESH_MS = 12000;
-  const APP_UPDATE_MANIFEST_URL = "https://agenda-gama.vercel.app/app-version.json";
-  const PACKAGED_ANDROID_VERSION_CODE = 10;
-  const PACKAGED_ANDROID_VERSION_NAME = "1.1.8";
   const NOTICE_SEED = [
     {
       id: "notice-seed-1",
@@ -326,7 +324,11 @@
   function readNotifications() {
     try {
       const raw = localStorage.getItem(NOTIFICATIONS_KEY);
-      return raw ? JSON.parse(raw) : [];
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(function (item) {
+        return item && !item.readAt;
+      });
     } catch (error) {
       return [];
     }
@@ -334,6 +336,36 @@
 
   function writeNotifications(items) {
     localStorage.setItem(NOTIFICATIONS_KEY, JSON.stringify(items || []));
+  }
+
+  function getNotificationSourceStamp(alert) {
+    return String(alert?.sourceStamp || alert?.createdAt || "");
+  }
+
+  function readNotificationAcknowledgements() {
+    return readJson(NOTIFICATION_ACKNOWLEDGEMENTS_KEY, {});
+  }
+
+  function acknowledgeNotification(notification) {
+    if (!notification?.sessionKey || !notification?.dedupeKey) return;
+
+    const acknowledgements = readNotificationAcknowledgements();
+    const sessionAcknowledgements = { ...(acknowledgements[notification.sessionKey] || {}) };
+    sessionAcknowledgements[notification.dedupeKey] = String(notification.sourceStamp || "");
+
+    const keys = Object.keys(sessionAcknowledgements);
+    keys.slice(0, Math.max(0, keys.length - 500)).forEach(function (key) {
+      delete sessionAcknowledgements[key];
+    });
+
+    acknowledgements[notification.sessionKey] = sessionAcknowledgements;
+    localStorage.setItem(NOTIFICATION_ACKNOWLEDGEMENTS_KEY, JSON.stringify(acknowledgements));
+  }
+
+  function wasNotificationAcknowledged(sessionKey, alert) {
+    const sourceStamp = getNotificationSourceStamp(alert);
+    const acknowledgedStamp = readNotificationAcknowledgements()[sessionKey]?.[alert?.dedupeKey];
+    return acknowledgedStamp !== undefined && String(acknowledgedStamp) === sourceStamp;
   }
 
   function getNotificationSessionKey(session) {
@@ -377,6 +409,10 @@
     const baseHref = isOrganizationPage() ? "../diario.html" : "diario.html";
     if (!entryId) return baseHref;
     return `${baseHref}?entry=${encodeURIComponent(entryId)}`;
+  }
+
+  function getEnrollmentHref() {
+    return isOrganizationPage() ? "../minha-matricula.html" : "minha-matricula.html";
   }
 
   async function safeList(key, seedData) {
@@ -563,10 +599,9 @@
   function markNotificationRead(notificationId) {
     if (!activeShellSession || !notificationId) return;
     const notifications = readNotifications();
-    const nextNotifications = notifications.map((item) => {
-      if (item.id !== notificationId) return item;
-      return item.readAt ? item : { ...item, readAt: new Date().toISOString() };
-    });
+    const notification = notifications.find((item) => item.id === notificationId);
+    acknowledgeNotification(notification);
+    const nextNotifications = notifications.filter((item) => item.id !== notificationId);
     writeNotifications(nextNotifications);
     dispatchNotificationsUpdated();
   }
@@ -574,11 +609,9 @@
   function markAllNotificationsRead() {
     if (!activeShellSession) return;
     const sessionKey = getNotificationSessionKey(activeShellSession);
-    const timestamp = new Date().toISOString();
-    const nextNotifications = readNotifications().map((item) => {
-      if (item.sessionKey !== sessionKey || item.readAt) return item;
-      return { ...item, readAt: timestamp };
-    });
+    const notifications = readNotifications();
+    notifications.filter((item) => item.sessionKey === sessionKey).forEach(acknowledgeNotification);
+    const nextNotifications = notifications.filter((item) => item.sessionKey !== sessionKey);
     writeNotifications(nextNotifications);
     dispatchNotificationsUpdated();
   }
@@ -624,7 +657,9 @@
     markAll.disabled = unreadCount === 0;
 
     list.innerHTML = notifications.map((item) => {
-      const icon = item.kind === "communication-approval"
+      const icon = String(item.kind || "").startsWith("enrollment-")
+        ? "MT"
+        : item.kind === "communication-approval"
         ? "AP"
         : String(item.kind || "").startsWith("diary-")
           ? "DR"
@@ -745,6 +780,7 @@
       const href = alert.href || getCommunicationHref(alert.threadKey);
 
       if (!existing) {
+        if (wasNotificationAcknowledged(sessionKey, alert)) return;
         const created = {
           id: generateNotificationId(),
           sessionKey: sessionKey,
@@ -754,7 +790,7 @@
           body: alert.body,
           href: href,
           createdAt: alert.createdAt || new Date().toISOString(),
-          sourceStamp: String(alert.sourceStamp || alert.createdAt || ""),
+          sourceStamp: getNotificationSourceStamp(alert),
           readAt: null
         };
         preservedSessionNotifications.push(created);
@@ -762,7 +798,7 @@
         return;
       }
 
-      const sourceStamp = String(alert.sourceStamp || alert.createdAt || "");
+      const sourceStamp = getNotificationSourceStamp(alert);
       const isUpdated = existing.sourceStamp !== sourceStamp;
       const nextNotification = {
         ...existing,
@@ -816,6 +852,7 @@
       const href = alert.href || getDiaryHref(alert.entryId);
 
       if (!existing) {
+        if (wasNotificationAcknowledged(sessionKey, alert)) return;
         const created = {
           id: generateNotificationId(),
           sessionKey: sessionKey,
@@ -825,7 +862,7 @@
           body: alert.body,
           href: href,
           createdAt: alert.createdAt || new Date().toISOString(),
-          sourceStamp: String(alert.sourceStamp || alert.createdAt || ""),
+          sourceStamp: getNotificationSourceStamp(alert),
           readAt: null
         };
         preservedSessionNotifications.push(created);
@@ -833,7 +870,7 @@
         return;
       }
 
-      const sourceStamp = String(alert.sourceStamp || alert.createdAt || "");
+      const sourceStamp = getNotificationSourceStamp(alert);
       const isUpdated = existing.sourceStamp !== sourceStamp;
       const nextNotification = {
         ...existing,
@@ -867,6 +904,63 @@
       toastQueue.slice(0, 2).forEach(function (notification) {
         void showSystemNotification(notification);
       });
+    }
+  }
+
+  function syncEnrollmentNotifications(session, alerts) {
+    if (!session) return;
+
+    const sessionKey = getNotificationSessionKey(session);
+    const previousNotifications = readNotifications();
+    const currentSessionNotifications = previousNotifications.filter((item) => item.sessionKey === sessionKey);
+    const otherNotifications = previousNotifications.filter((item) => item.sessionKey !== sessionKey);
+    const activeAlerts = (alerts || []).filter(Boolean);
+    const activeKeys = new Set(activeAlerts.map((item) => item.dedupeKey));
+    const preservedSessionNotifications = currentSessionNotifications.filter((item) => !String(item.kind || "").startsWith("enrollment-") || activeKeys.has(item.dedupeKey));
+    const toastQueue = [];
+
+    activeAlerts.forEach((alert) => {
+      const existing = currentSessionNotifications.find((item) => item.dedupeKey === alert.dedupeKey) || null;
+      const sourceStamp = getNotificationSourceStamp(alert);
+      if (!existing) {
+        if (wasNotificationAcknowledged(sessionKey, alert)) return;
+        const created = {
+          id: generateNotificationId(),
+          sessionKey,
+          dedupeKey: alert.dedupeKey,
+          kind: alert.kind || "enrollment-document",
+          title: alert.title,
+          body: alert.body,
+          href: alert.href || getEnrollmentHref(),
+          createdAt: alert.createdAt || new Date().toISOString(),
+          sourceStamp,
+          readAt: null
+        };
+        preservedSessionNotifications.push(created);
+        toastQueue.push(created);
+        return;
+      }
+
+      const isUpdated = existing.sourceStamp !== sourceStamp;
+      const nextNotification = {
+        ...existing,
+        title: alert.title,
+        body: alert.body,
+        href: alert.href || existing.href || getEnrollmentHref(),
+        sourceStamp,
+        readAt: isUpdated ? null : existing.readAt
+      };
+      const targetIndex = preservedSessionNotifications.findIndex((item) => item.id === existing.id);
+      if (targetIndex >= 0) preservedSessionNotifications[targetIndex] = nextNotification;
+      else preservedSessionNotifications.push(nextNotification);
+      if (isUpdated) toastQueue.push(nextNotification);
+    });
+
+    writeNotifications(otherNotifications.concat(preservedSessionNotifications));
+    dispatchNotificationsUpdated();
+    if (activeShellSession && getNotificationSessionKey(activeShellSession) === sessionKey) {
+      toastQueue.slice(0, 2).forEach(showNotificationToast);
+      toastQueue.slice(0, 2).forEach((notification) => void showSystemNotification(notification));
     }
   }
 
@@ -1180,15 +1274,45 @@
       });
   }
 
+  async function buildEnrollmentAlertsForSession(session) {
+    if (session?.role !== "responsaveis" || !window.AgendaGamaSupabase?.invokeFunction) return [];
+    const data = await window.AgendaGamaSupabase.invokeFunction("enrollment-portal", { action: "summary" });
+    return (data.enrollments || []).flatMap(function (enrollment) {
+      return (enrollment.documents || []).filter(function (document) {
+        const type = Array.isArray(document.arquivo_document_types)
+          ? document.arquivo_document_types[0]
+          : document.arquivo_document_types;
+        return String(type?.name || "").toLocaleLowerCase("pt-BR") === "histórico escolar"
+          && document.status !== "approved";
+      }).map(function (document) {
+        const studentName = enrollment.student?.full_name || "aluno";
+        const statusText = ["uploaded", "under_review"].includes(document.status)
+          ? "Documento enviado e aguardando conferência da escola."
+          : "Envie quando a escola anterior emitir. Esta pendência não impede a conclusão da matrícula.";
+        return {
+          kind: "enrollment-history-document",
+          dedupeKey: `enrollment-history:${enrollment.id}`,
+          title: `Histórico escolar pendente - ${studentName}`,
+          body: statusText,
+          href: getEnrollmentHref(),
+          createdAt: document.uploaded_at || enrollment.updatedAt || new Date().toISOString(),
+          sourceStamp: `${document.status}:${document.uploaded_at || document.reviewed_at || "pending"}`
+        };
+      });
+    });
+  }
+
   async function refreshShellNotifications() {
     if (!activeShellSession) return;
     try {
-      const [communicationAlerts, diaryAlerts] = await Promise.all([
+      const [communicationAlerts, diaryAlerts, enrollmentAlerts] = await Promise.all([
         buildCommunicationAlertsForSession(activeShellSession),
-        buildDiaryAlertsForSession(activeShellSession)
+        buildDiaryAlertsForSession(activeShellSession),
+        buildEnrollmentAlertsForSession(activeShellSession)
       ]);
       syncCommunicationNotifications(activeShellSession, communicationAlerts);
       syncDiaryNotifications(activeShellSession, diaryAlerts);
+      syncEnrollmentNotifications(activeShellSession, enrollmentAlerts);
     } catch (error) {
       renderNotifications();
     }
@@ -1244,7 +1368,9 @@
   function openNotificationDestination(href) {
     if (!href) return;
 
-    const localHref = window.AgendaGamaPWA?.normalizeAppHref?.(href) || href;
+    const normalizeAppHref = window.AgendaGamaPWA?.normalizeAppHref;
+    const localHref = normalizeAppHref ? normalizeAppHref(href) : href;
+    if (!localHref) return;
 
     let targetUrl = null;
     try {
@@ -1276,29 +1402,51 @@
 
     return [
       {
-        section: "Geral",
+        section: "Visão geral",
         items: [
-          { label: "Painel", href: dashboardHref, icon: "PA", roles: ["administrador", "funcionarios", "professores", "responsaveis"] },
+          { label: "Painel", href: dashboardHref, icon: "PA", roles: ["administrador", "funcionarios", "professores", "responsaveis"] }
+        ]
+      },
+      {
+        section: "Pedagógico",
+        items: [
           { label: "Diário", href: inOrganization ? "../diario.html" : "diario.html", icon: "DR", roles: ["administrador", "funcionarios", "professores", "responsaveis"] },
           { label: "Atividades", href: inOrganization ? "../atividades.html" : "atividades.html", icon: "AT", roles: ["administrador", "funcionarios", "professores", "responsaveis"] },
-          { label: "Cardápio", href: inOrganization ? "../cardapio.html" : "cardapio.html", icon: "CD", roles: ["administrador", "funcionarios", "professores", "responsaveis"] },
-          { label: "Calendário", href: inOrganization ? "../calendario.html" : "calendario.html", icon: "CA", roles: ["administrador", "funcionarios", "professores", "responsaveis"] },
           { label: "Presença", href: inOrganization ? "../presenca.html" : "presenca.html", icon: "FR", roles: ["administrador", "funcionarios", "professores", "responsaveis"] },
           { label: "Conteúdo de aula", href: inOrganization ? "../conteudos.html" : "conteudos.html", icon: "AU", roles: ["administrador", "funcionarios", "professores"] },
-          { label: "Notas e boletins", href: inOrganization ? "../notas.html" : "notas.html", icon: "NT", roles: ["administrador", "funcionarios", "professores", "responsaveis"] },
+          { label: "Notas e boletins", href: inOrganization ? "../notas.html" : "notas.html", icon: "NT", roles: ["administrador", "funcionarios", "professores", "responsaveis"] }
+        ]
+      },
+      {
+        section: "Rotina",
+        items: [
+          { label: "Cardápio", href: inOrganization ? "../cardapio.html" : "cardapio.html", icon: "CD", roles: ["administrador", "funcionarios", "professores", "responsaveis"] },
+          { label: "Calendário", href: inOrganization ? "../calendario.html" : "calendario.html", icon: "CA", roles: ["administrador", "funcionarios", "professores", "responsaveis"] }
+        ]
+      },
+      {
+        section: "Financeiro",
+        items: [
+          { label: "Financeiro", href: inOrganization ? "../financeiro.html" : "financeiro.html", icon: "FN", roles: ["administrador", "funcionarios", "responsaveis"] }
+        ]
+      },
+      {
+        section: "Comunicação",
+        items: [
           { label: "Comunicados", href: inOrganization ? "../comunicados.html" : "comunicados.html", icon: "CM", roles: ["administrador", "funcionarios", "professores", "responsaveis"] },
           { label: "Comunicação", href: inOrganization ? "../comunicacao.html" : "comunicacao.html", icon: "CO", roles: ["administrador", "funcionarios", "professores", "responsaveis"] },
           { label: "Formulários", href: inOrganization ? "../formularios.html" : "formularios.html", icon: "FO", roles: ["administrador", "funcionarios", "professores", "responsaveis"] }
         ]
       },
       {
-        section: "Organização",
+        section: "Gestão",
         items: [
           { label: "Turmas", href: `${organizationPrefix}turmas.html`, icon: "TU", roles: ["administrador", "funcionarios"] },
           { label: "Disciplinas", href: `${organizationPrefix}disciplinas.html`, icon: "DI", roles: ["administrador", "funcionarios"] },
           { label: "Equipe", href: `${organizationPrefix}equipe.html`, icon: "EQ", roles: ["administrador", "funcionarios"] },
           { label: "Professores", href: `${organizationPrefix}professores.html`, icon: "PR", roles: ["administrador", "funcionarios"] },
           { label: "Alunos", href: `${organizationPrefix}alunos.html`, icon: "AL", roles: ["administrador", "funcionarios"] },
+          { label: "Ex-alunos", href: `${organizationPrefix}ex-alunos.html`, icon: "AL", roles: ["administrador", "funcionarios"] },
           { label: "Responsáveis", href: `${organizationPrefix}responsaveis.html`, icon: "RE", roles: ["administrador", "funcionarios"] }
         ]
       }
@@ -1318,6 +1466,7 @@
       CM: '<path d="M4 13h3l10 4V5L7 9H4z"/><path d="m7 13 2 6h3l-2-5"/><path d="M20 9v4"/>',
       CO: '<path d="M4 4h16v12H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',
       FO: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/><path d="m8.5 7 .7.7 1.3-1.5"/>',
+      FN: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h4M16 13v4M14 15h4"/>',
       TU: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 2.5-6 6-6s6 2 6 6M15 15c3.2 0 5 1.7 5 5"/>',
       DI: '<path d="M5 3h14v18H5z"/><path d="M9 3v18M12 8h4M12 12h4"/>',
       EQ: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M3 12h18M10 12v2h4v-2"/>',
@@ -1481,20 +1630,18 @@
           <button id="sidebar-collapse" class="btn sidebar-collapse" aria-label="Recolher menu" title="Recolher menu">${collapsed ? ">" : "<"}</button>
         </div>
 
-        <div class="user-card">
-          <span class="user-avatar">${getInitials(session.name)}</span>
-          <strong>${session.name}</strong>
-          <p class="user-role">${session.roleLabel}</p>
-        </div>
-
         <div class="sidebar-sections">
           ${sidebarSections}
         </div>
 
         <div class="sidebar-footer">
-          <button id="install-app-button" type="button" class="btn install-app-button" title="Atualizar aplicativo">
+          <a class="btn privacy-policy-sidebar-link" href="${isOrganizationPage() ? "../politica-de-privacidade.html" : "politica-de-privacidade.html"}">
+            <span class="sidebar-link-icon" aria-hidden="true">LGPD</span>
+            <span class="sidebar-footer-text">Privacidade</span>
+          </a>
+          <button id="install-app-button" type="button" class="btn install-app-button" title="Instalar app" hidden>
             <span class="sidebar-link-icon">${getNavIcon("AP")}</span>
-            <span class="sidebar-footer-text">Atualizar aplicativo</span>
+            <span class="sidebar-footer-text">Instalar app</span>
           </button>
           <button id="logout-button" class="btn" title="Sair e trocar conta">
             <span class="sidebar-link-icon">${getNavIcon("SA")}</span>
@@ -1510,11 +1657,12 @@
           <div class="topbar">
             <button id="menu-toggle" class="menu-toggle btn" aria-label="Abrir menu">${collapsed ? ">" : "="}</button>
             <div class="topbar-context" aria-label="Página atual">
-              <small>${pageContext.section}</small>
-              <strong>${pageContext.label}</strong>
+              <small>Agenda Gama</small>
+              <strong><span>${pageContext.section}</span>${pageContext.label}</strong>
             </div>
             <div class="action-row topbar-actions" style="margin-top: 0;">
               ${roleSwitcher}
+              <a class="btn btn-secondary" href="${isOrganizationPage() ? "../criar-senha.html?change-password=1" : "criar-senha.html?change-password=1"}">Alterar senha</a>
               <div class="notification-center" id="notification-center">
                 <button id="notification-toggle" class="btn btn-secondary notification-toggle" aria-label="Abrir notificações" aria-expanded="false">
                   <span class="notification-toggle-icon" aria-hidden="true">${getNavIcon("NO")}</span>
@@ -1768,23 +1916,29 @@
 
       const pwa = window.AgendaGamaPWA;
       if (!pwa) {
-        installAppButton.hidden = false;
-        installAppButton.dataset.updateMode = "true";
+        installAppButton.hidden = true;
         return;
       }
 
       const isStandalone = Boolean(pwa.isStandalone?.());
       const isAndroidInstalled = /android/i.test(window.navigator.userAgent || "") && isStandalone;
       if (pwa.isNativePlatform?.() || isAndroidInstalled) {
+        installAppButton.hidden = true;
+        delete installAppButton.dataset.updateMode;
+        delete installAppButton.dataset.webUpdateMode;
+        return;
+      }
+
+      if (isStandalone) {
         installAppButton.hidden = false;
-        installAppButton.dataset.updateMode = "true";
-        installAppButton.title = "Verificar atualizacao do aplicativo";
-        installAppButton.querySelector(".sidebar-footer-text").textContent = "Verificar atualizacao";
-        void refreshNativeUpdateButton();
+        installAppButton.dataset.webUpdateMode = "true";
+        installAppButton.title = "Atualizar aplicativo";
+        installAppButton.querySelector(".sidebar-footer-text").textContent = "Atualizar aplicativo";
         return;
       }
 
       delete installAppButton.dataset.updateMode;
+      delete installAppButton.dataset.webUpdateMode;
       const isIosBrowser = Boolean(pwa.isIosBrowser?.());
       const canInstall = Boolean(pwa.canInstall?.());
       const shouldShow = !isStandalone && (canInstall || isIosBrowser);
@@ -1794,111 +1948,21 @@
       installAppButton.querySelector(".sidebar-footer-text").textContent = canInstall ? "Instalar app" : "Como instalar";
     }
 
-    let nativeUpdateStatusPromise = null;
-
-    function compareAppVersions(firstVersion, secondVersion) {
-      const firstParts = String(firstVersion || "0").split(".").map(function (part) {
-        return Number.parseInt(part, 10) || 0;
-      });
-      const secondParts = String(secondVersion || "0").split(".").map(function (part) {
-        return Number.parseInt(part, 10) || 0;
-      });
-      const partCount = Math.max(firstParts.length, secondParts.length);
-
-      for (let index = 0; index < partCount; index += 1) {
-        const difference = (firstParts[index] || 0) - (secondParts[index] || 0);
-        if (difference !== 0) return difference;
-      }
-      return 0;
-    }
-
-    async function loadNativeUpdateStatus(options) {
-      const forceRefresh = Boolean(options?.forceRefresh);
-      if (!forceRefresh && nativeUpdateStatusPromise) return nativeUpdateStatusPromise;
-
-      nativeUpdateStatusPromise = (async function () {
-        const pwa = window.AgendaGamaPWA;
-        const appInfo = await pwa?.getNativeAppInfo?.();
-        const response = await window.fetch(`${APP_UPDATE_MANIFEST_URL}?t=${Date.now()}`, {
-          cache: "no-store"
-        });
-        if (!response.ok) throw new Error("Nao foi possivel consultar a versao mais recente.");
-
-        const release = await response.json();
-        const installedBuild = Number.parseInt(appInfo?.build, 10) || PACKAGED_ANDROID_VERSION_CODE;
-        const availableBuild = Number.parseInt(release?.versionCode, 10) || 0;
-        const hasNewBuild = installedBuild > 0 && availableBuild > 0
-          ? availableBuild > installedBuild
-          : compareAppVersions(release?.versionName, appInfo?.version) > 0;
-
-        return {
-          appInfo: appInfo || {
-            build: String(PACKAGED_ANDROID_VERSION_CODE),
-            version: PACKAGED_ANDROID_VERSION_NAME
-          },
-          release: release || {},
-          updateAvailable: hasNewBuild
-        };
-      })();
-
-      try {
-        return await nativeUpdateStatusPromise;
-      } catch (error) {
-        nativeUpdateStatusPromise = null;
-        throw error;
-      }
-    }
-
-    async function refreshNativeUpdateButton() {
-      if (!installAppButton || installAppButton.dataset.updateMode !== "true") return;
-
-      try {
-        const status = await loadNativeUpdateStatus();
-        installAppButton.classList.toggle("update-available", status.updateAvailable);
-        installAppButton.querySelector(".sidebar-footer-text").textContent = status.updateAvailable
-          ? "Atualizacao disponivel"
-          : "Verificar atualizacao";
-      } catch (error) {
-        installAppButton.classList.remove("update-available");
-        installAppButton.querySelector(".sidebar-footer-text").textContent = "Verificar atualizacao";
-      }
-    }
-
     async function handleInstallApp() {
       const pwa = window.AgendaGamaPWA;
       if (!pwa) return;
 
-      if (pwa.isNativePlatform?.() || installAppButton?.dataset.updateMode === "true") {
-        const label = installAppButton?.querySelector(".sidebar-footer-text");
-        if (installAppButton) installAppButton.disabled = true;
-        if (label) label.textContent = "Verificando...";
-
+      if (installAppButton?.dataset.webUpdateMode === "true") {
+        const label = installAppButton.querySelector(".sidebar-footer-text");
+        installAppButton.disabled = true;
+        if (label) label.textContent = "Atualizando...";
         try {
-          const status = await loadNativeUpdateStatus({ forceRefresh: true });
-          const installedVersion = status.appInfo.version || "atual";
-          const availableVersion = status.release.versionName || "nova";
-          if (!status.updateAvailable) {
-            window.alert(`O Agenda Gama ja esta atualizado (versao ${installedVersion}).`);
-            return;
-          }
-
-          const releaseNotes = String(status.release.releaseNotes || "").trim();
-          const shouldDownload = window.confirm([
-            `A versao ${availableVersion} esta disponivel.`,
-            releaseNotes,
-            "Deseja baixar a atualizacao agora?"
-          ].filter(Boolean).join("\n\n"));
-          if (!shouldDownload) return;
-
-          const opened = await pwa.openExternalUrl?.(status.release.apkUrl);
-          if (!opened) throw new Error("O endereco de download da atualizacao e invalido.");
-          window.alert("Quando o download terminar, abra o arquivo e confirme a instalacao. O Android pode pedir permissao para instalar desta fonte.");
+          await pwa.refreshWebApp?.();
         } catch (error) {
-          console.error("[Agenda Gama] Falha ao verificar atualizacao.", error);
-          window.alert("Nao foi possivel verificar a atualizacao agora. Confira sua conexao e tente novamente.");
-        } finally {
-          if (installAppButton) installAppButton.disabled = false;
-          void refreshNativeUpdateButton();
+          console.error("[Agenda Gama] Falha ao atualizar o PWA.", error);
+          window.alert("Nao foi possivel atualizar agora. Feche o aplicativo e abra novamente.");
+          installAppButton.disabled = false;
+          if (label) label.textContent = "Atualizar aplicativo";
         }
         return;
       }
@@ -2124,6 +2188,7 @@
   window.AgendaGamaApp = {
     mountShell,
     syncCommunicationNotifications,
+    syncEnrollmentNotifications,
     markNoticesSeen,
     markDiaryEntriesSeen
   };

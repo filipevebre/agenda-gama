@@ -177,14 +177,19 @@
     if (!normalizedHref) return "";
 
     try {
-      const siteUrl = String(window.AgendaGamaConfig?.siteUrl || "https://agenda-gama.vercel.app");
+      const siteUrl = String(window.AgendaGamaConfig?.siteUrl || "https://agendagama.web.app");
       const customScheme = "br.com.agendagama.app://";
       const targetValue = normalizedHref.startsWith(customScheme)
         ? `${siteUrl.replace(/\/$/, "")}/${normalizedHref.slice(customScheme.length).replace(/^\//, "")}`
         : normalizedHref;
       const target = new URL(targetValue, siteUrl);
       const expectedOrigin = new URL(siteUrl).origin;
-      if (target.origin !== expectedOrigin) return "";
+      const trustedLegacyOrigins = new Set([
+        expectedOrigin,
+        "https://agenda-gama-android.web.app",
+        "https://agenda-gama.vercel.app"
+      ]);
+      if (!trustedLegacyOrigins.has(target.origin)) return "";
       return `${target.pathname}${target.search}${target.hash}`;
     } catch (error) {
       console.warn("[Agenda Gama] Destino invalido recebido na notificacao nativa.", error);
@@ -381,6 +386,20 @@
     } catch (error) {
       console.warn("[Agenda Gama] Nao foi possivel registrar o service worker.", error);
     }
+  }
+
+  async function refreshWebApp() {
+    if (isNativePlatform()) return false;
+    const registration = await ensureServiceWorkerRegistration();
+    if (registration?.update) await registration.update();
+    if ("caches" in window) {
+      const keys = await window.caches.keys();
+      await Promise.all(keys
+        .filter(function (key) { return key.startsWith("agenda-gama-pwa-"); })
+        .map(function (key) { return window.caches.delete(key); }));
+    }
+    window.location.reload();
+    return true;
   }
 
   async function getPushConfig() {
@@ -658,7 +677,8 @@
     supportsPushNotifications: supportsPushNotifications,
     normalizeAppHref: normalizeAppHref,
     getNativeAppInfo: getNativeAppInfo,
-    openExternalUrl: openExternalUrl
+    openExternalUrl: openExternalUrl,
+    refreshWebApp: refreshWebApp
   };
 
   if (getNativePushPlugin()) {

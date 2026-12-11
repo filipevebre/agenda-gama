@@ -30,6 +30,9 @@ workflows:
       - name: Sincronizar o Agenda Gama com o iOS
         script: npm run ios:sync
 
+      - name: Corrigir caminhos do Swift Package para macOS
+        script: node tools/normalize-ios-package-paths.mjs
+
       - name: Aplicar assinatura da Apple
         script: xcode-project use-profiles --project "$CM_BUILD_DIR/$XCODE_PROJECT"
 
@@ -40,13 +43,14 @@ workflows:
 
       - name: Gerar o IPA
         script: |
+          cd "$CM_BUILD_DIR/ios/App"
           xcode-project build-ipa \
-            --project "$CM_BUILD_DIR/$XCODE_PROJECT" \
+            --project "App.xcodeproj" \
             --scheme "$XCODE_SCHEME" \
             --archive-flags "-clonedSourcePackagesDirPath $CM_BUILD_DIR/SourcePackages"
 
     artifacts:
-      - build/ios/ipa/*.ipa
+      - ios/App/build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
       - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
 

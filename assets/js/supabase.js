@@ -235,6 +235,13 @@
     return await client.auth.signInWithPassword({ email, password });
   }
 
+  async function requestPasswordRecovery(email) {
+    const state = await getState();
+    if (!state.client) throw new Error("Supabase nao configurado.");
+    const redirectTo = new URL("/app/criar-senha.html?password-recovery=1", state.config.siteUrl || window.location.origin).href;
+    return await state.client.auth.resetPasswordForEmail(email, { redirectTo });
+  }
+
   async function signOut() {
     const client = await getClient();
     if (client) await client.auth.signOut();
@@ -338,6 +345,12 @@
 
     const { data, error } = await client.rpc("complete_first_access");
     if (error) throw error;
+
+    const { error: metadataError } = await client.auth.updateUser({
+      data: { first_access_pending: false }
+    });
+    if (metadataError) throw metadataError;
+
     return data;
   }
 
@@ -389,6 +402,14 @@
     return response.data;
   }
 
+  async function insertRow(tableName, row) {
+    const client = await getClient();
+    if (!client) throw new Error("Supabase nao configurado.");
+    const { data, error } = await client.from(tableName).insert(cleanRow(row)).select("*").single();
+    if (error) throw error;
+    return data;
+  }
+
   async function saveRows(tableName, rows) {
     const client = await getClient();
     if (!client) throw new Error("Supabase nao configurado.");
@@ -413,11 +434,49 @@
     if (error) throw error;
   }
 
+  async function callRpc(name, params) {
+    const client = await getClient();
+    if (!client) throw new Error("Supabase nao configurado.");
+
+    const { data, error } = await client.rpc(name, params || {});
+    if (error) throw error;
+    return data;
+  }
+
   async function invokeFunction(name, body) {
     const client = await getClient();
     if (!client) throw new Error("Supabase nao configurado.");
 
-    const { data, error } = await client.functions.invoke(name, { body });
+    async function freshSession(forceRefresh) {
+      const { data: sessionData, error: sessionError } = forceRefresh
+        ? await client.auth.refreshSession()
+        : await client.auth.getSession();
+      if (sessionError) throw sessionError;
+      let session = sessionData?.session || null;
+      const expiresSoon = session?.expires_at && Number(session.expires_at) * 1000 <= Date.now() + 60000;
+      if (!forceRefresh && expiresSoon) {
+        const { data: refreshed, error: refreshError } = await client.auth.refreshSession();
+        if (refreshError) throw refreshError;
+        session = refreshed?.session || null;
+      }
+      if (!session?.access_token) throw new Error("Sua sessão expirou. Entre novamente para continuar.");
+      return session;
+    }
+
+    async function invoke(session) {
+      return client.functions.invoke(name, {
+        body,
+        headers: { Authorization: `Bearer ${session.access_token}` }
+      });
+    }
+
+    let session = await freshSession(false);
+    let response = await invoke(session);
+    if (response.error?.context?.status === 401) {
+      session = await freshSession(true);
+      response = await invoke(session);
+    }
+    const { data, error } = response;
     if (error) {
       if (error.context && typeof error.context.json === "function") {
         try {
@@ -460,6 +519,7 @@
     waitForSession,
     isConfigured,
     signInWithPassword,
+    requestPasswordRecovery,
     signOut,
     updatePassword,
     getProfile,
@@ -470,8 +530,10 @@
     fetchTable,
     fetchById,
     saveRow,
+    insertRow,
     saveRows,
     deleteRow,
+    callRpc,
     invokeFunction,
     getSiteUrl
   };

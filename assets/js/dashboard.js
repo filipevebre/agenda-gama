@@ -1,7 +1,7 @@
 (function () {
   const DATE_FORMATTER = new Intl.DateTimeFormat("pt-BR", {
     weekday: "long",
-    day: "2-digit",
+    day: "numeric",
     month: "long"
   });
   const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat("pt-BR", {
@@ -327,6 +327,21 @@
 
   async function renderDashboard(session) {
     if (!session || !window.AgendaGamaDataStore) return;
+    const isPreEnrollment = session.role === "responsaveis" && session.enrollmentAccessStage === "pre_enrollment";
+    document.querySelectorAll(".dashboard-enrollment-shortcut").forEach(function (item) {
+      item.hidden = session.role !== "responsaveis";
+    });
+    if (isPreEnrollment) {
+      document.getElementById("dashboard-pill").textContent = "Pré-matrícula";
+      document.getElementById("dashboard-title").textContent = `${greeting()}${firstName(session) ? `, ${firstName(session)}` : ""}`;
+      document.getElementById("dashboard-description").textContent = "Continue a matrícula, acompanhe documentos e assine o contrato quando estiver disponível.";
+      document.getElementById("dashboard-date").textContent = DATE_FORMATTER.format(new Date());
+      ["dashboard-students", "dashboard-stats", "dashboard-health-section"].forEach(function (id) {
+        const element = document.getElementById(id); if (element) element.hidden = true;
+      });
+      document.querySelectorAll(".dashboard-today-grid, .dashboard-shortcut-card:not(.dashboard-enrollment-shortcut)").forEach(function (item) { item.hidden = true; });
+      return;
+    }
     const healthRecordsPromise = window.AgendaGamaStudentHealth?.canAccess?.(session)
       ? safeList("studentHealth")
       : Promise.resolve([]);
@@ -341,6 +356,9 @@
       safeList("calendarEvents"),
       healthRecordsPromise
     ]);
+    const currentStudents = (students || []).filter(function (student) {
+      return Number(student.ano_letivo || new Date().getFullYear()) === new Date().getFullYear();
+    });
     const data = { diary, notices, activities, forms, formResponses, menus, calendarEvents };
     const copy = roleCopy(session);
     const name = firstName(session);
@@ -351,7 +369,7 @@
     document.getElementById("dashboard-date").textContent = DATE_FORMATTER.format(new Date());
 
     const studentSection = document.getElementById("dashboard-students");
-    const studentMarkup = buildStudentCards(students, session);
+    const studentMarkup = buildStudentCards(currentStudents, session);
     studentSection.hidden = !studentMarkup;
     document.getElementById("dashboard-student-list").innerHTML = studentMarkup;
     document.getElementById("dashboard-students-title").textContent = session.role === "responsaveis" ? "Seus filhos" : "Alunos das suas turmas";
@@ -359,7 +377,7 @@
     const counts = calculateCounts(data, session);
     document.getElementById("dashboard-stat-today").textContent = counts.today;
     document.getElementById("dashboard-stat-pending").textContent = counts.pending;
-    document.getElementById("dashboard-stat-context").textContent = students.length;
+    document.getElementById("dashboard-stat-context").textContent = currentStudents.length;
     if (session.role === "professores") {
       document.getElementById("dashboard-stat-context-label").textContent = "Alunos das turmas";
     } else if (session.role === "responsaveis") {
@@ -369,8 +387,8 @@
     const priorities = buildPriorities(data, session);
     document.getElementById("dashboard-priority-list").innerHTML = priorities.map(priorityCard).join("");
     document.getElementById("dashboard-priority-empty").hidden = Boolean(priorities.length);
-    await renderHealthAlerts(healthRecords, students, session);
-    renderMenu(menus, students);
+    await renderHealthAlerts(healthRecords, currentStudents, session);
+    renderMenu(menus, currentStudents);
 
     document.querySelectorAll(".dashboard-staff-shortcut").forEach(function (item) {
       item.hidden = !["administrador", "funcionarios"].includes(session.role);

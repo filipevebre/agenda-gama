@@ -18,6 +18,310 @@
   --radius-sm: 10px;
 }
 
+/* Keep the seven-column professor directory inside the desktop content panel. */
+@media (min-width: 721px) {
+  body[data-page="professores"] .table-card,
+  body[data-page="professores"] .table-wrapper {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  body[data-page="professores"] .table-wrapper {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-gutter: stable;
+  }
+
+  body[data-page="professores"] .table-wrapper table {
+    width: 100%;
+    min-width: 880px;
+    table-layout: fixed;
+  }
+
+  body[data-page="professores"] .table-wrapper th,
+  body[data-page="professores"] .table-wrapper td {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    vertical-align: top;
+  }
+
+  body[data-page="professores"] .table-wrapper th:nth-child(1) { width: 17%; }
+  body[data-page="professores"] .table-wrapper th:nth-child(2) { width: 18%; }
+  body[data-page="professores"] .table-wrapper th:nth-child(3) { width: 19%; }
+  body[data-page="professores"] .table-wrapper th:nth-child(4) { width: 7%; }
+  body[data-page="professores"] .table-wrapper th:nth-child(5) { width: 16%; }
+  body[data-page="professores"] .table-wrapper th:nth-child(6) { width: 11%; }
+  body[data-page="professores"] .table-wrapper th:nth-child(7) { width: 12%; }
+
+  body[data-page="professores"] .table-actions {
+    align-items: stretch;
+  }
+
+  body[data-page="professores"] .table-actions .btn {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
+/* Agenda Gama design system 2.1 ------------------------------------------------ */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --page-max: 1400px;
+  --control-height: 42px;
+}
+
+/* Navigation shell */
+.sidebar {
+  border-radius: 16px;
+}
+
+.sidebar-sections {
+  gap: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.sidebar-sections::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sidebar-sections::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.sidebar-footer {
+  margin-top: auto;
+}
+
+.topbar-context small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.topbar-context strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.88rem;
+}
+
+.topbar-context strong span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.topbar-context strong span::after {
+  content: "/";
+  color: #afbbc8;
+}
+
+/* Shared page rhythm and controls */
+.page-content {
+  width: min(100%, var(--page-max));
+  margin-inline: auto;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.page-hero {
+  min-height: 58px;
+  padding-bottom: var(--space-4);
+}
+
+.page-hero > div:first-child {
+  min-width: 0;
+}
+
+.page-hero h1 {
+  letter-spacing: -0.025em;
+}
+
+.btn,
+.field input,
+.field select {
+  min-height: var(--control-height);
+}
+
+.btn {
+  font-weight: 700;
+}
+
+.btn-secondary {
+  border-color: #dce5ed;
+  background: #f2f5f8;
+  color: #294158;
+}
+
+.btn-secondary:hover {
+  border-color: #ccd8e3;
+  background: #e9eff4;
+}
+
+/* One compact KPI language across all product areas */
+.status-grid,
+.dashboard-summary-grid,
+.attendance-summary-grid,
+.calendar-summary-grid,
+.activity-status-grid,
+.school-form-status-grid {
+  gap: var(--space-2);
+}
+
+.status-card,
+.stat-card,
+.info-card {
+  min-height: 68px;
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+
+.status-card::before,
+.stat-card::before,
+.info-card::before {
+  width: 3px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.status-card strong,
+.stat-card strong,
+.info-card strong {
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.status-card span,
+.stat-card span,
+.info-card span {
+  font-weight: 600;
+}
+
+/* Filters read as a toolbar, not a card inside another card */
+.diary-filter-toolbar,
+.notice-toolbar,
+.message-filter-grid,
+.school-form-toolbar,
+.activity-toolbar {
+  padding: 0 0 var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Empty states remain informative without creating giant blank boxes */
+.empty-state {
+  display: grid;
+  place-items: center;
+  min-height: 190px;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-6) var(--space-5);
+  border: 1px dashed #cfdae5;
+  border-radius: 14px;
+  background: #f8fafc;
+  color: var(--text-muted);
+  font-style: normal;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.empty-state::before {
+  content: "";
+  display: block;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 10px;
+  border-radius: 13px;
+  background-color: #e3f4ef;
+  background-image: linear-gradient(135deg, rgba(7, 150, 122, 0.13), rgba(75, 167, 232, 0.12));
+  box-shadow: inset 0 0 0 1px rgba(7, 150, 122, 0.1);
+}
+
+.empty-state[hidden] {
+  display: none !important;
+}
+
+/* Communication uses the same spatial system as the remaining pages */
+body[data-page="comunicacao"] .page-content {
+  width: min(100%, var(--page-max));
+  max-width: var(--page-max);
+  padding: var(--space-5);
+}
+
+body[data-page="comunicacao"] .message-central-layout {
+  min-height: calc(100dvh - 136px);
+  overflow: hidden;
+  border-radius: 16px;
+  background: #fff;
+}
+
+body[data-page="comunicacao"] .message-sidebar-column,
+body[data-page="comunicacao"] .message-board-column,
+body[data-page="comunicacao"] .message-thread-column {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body[data-page="comunicacao"] .message-board-toolbar,
+body[data-page="comunicacao"] .message-board-header,
+body[data-page="comunicacao"] .clean-sidebar-top {
+  background: #fff;
+}
+
+body[data-page="comunicacao"] .clean-filter-grid {
+  margin: 0 16px 14px;
+  padding: 0 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+body[data-page="comunicacao"] .message-board-card,
+body[data-page="comunicacao"] .message-sidebar-thread,
+body[data-page="comunicacao"] .message-channel-card {
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+@media (max-width: 720px) {
+  .topbar-context small,
+  .topbar-context strong span {
+    display: none;
+  }
+
+  .page-content,
+  body[data-page="comunicacao"] .page-content {
+    width: 100%;
+    padding: 14px 12px calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .empty-state {
+    min-height: 154px;
+    padding: 24px 16px;
+  }
+
+  body[data-page="comunicacao"] .message-central-layout {
+    min-height: 0;
+    border-radius: 13px;
+  }
+}
+
 /* Today dashboard and student profile */
 body[data-page="dashboard"] .page-content,
 body[data-page="perfil-aluno"] .page-content {
@@ -716,6 +1020,18 @@ button, input, select, textarea { font: inherit; }
 .hero-card p, .muted, .section-heading p, .widget p, .table-card p, .user-role, .empty-state { color: var(--text-muted); }
 .login-panel { display: flex; align-items: center; justify-content: center; padding: 24px; }
 .login-card { width: min(460px, 100%); padding: 32px; border-radius: var(--radius-xl); }
+.login-recovery-link {
+  display: block;
+  margin: 12px auto 0;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--primary-dark);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.login-recovery-link:hover { text-decoration: underline; }
 .brand-badge {
   display: inline-grid; place-items: center; width: 54px; height: 54px; border-radius: 18px;
   background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%); color: white; font-weight: 800;
@@ -762,6 +1078,137 @@ button, input, select, textarea { font: inherit; }
 .feedback.success { color: var(--primary-dark); }
 .demo-users { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
 .demo-users ul { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 10px; }
+
+/* Login direto e limpo */
+.login-body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(38, 169, 137, 0.12), transparent 34%),
+    linear-gradient(180deg, #f7fafc 0%, #eef3f8 100%);
+}
+.login-layout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr;
+  place-items: center;
+  padding: clamp(20px, 5vw, 48px);
+}
+.login-panel {
+  width: 100%;
+  padding: 0;
+}
+.login-card {
+  width: min(430px, 100%);
+  margin: 0 auto;
+  padding: clamp(28px, 6vw, 40px);
+  border: 1px solid rgba(19, 48, 75, 0.09);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 24px 70px rgba(17, 43, 67, 0.12);
+}
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 30px;
+}
+.login-brand .brand-badge {
+  width: 58px;
+  height: 58px;
+  margin: 0;
+  border: 1px solid rgba(19, 48, 75, 0.08);
+  border-radius: 17px;
+}
+.login-brand div {
+  display: grid;
+  gap: 2px;
+}
+.login-brand strong {
+  color: var(--title);
+  font-family: "Outfit", sans-serif;
+  font-size: 1.16rem;
+}
+.login-brand span {
+  color: var(--text-muted);
+  font-size: 0.83rem;
+}
+.login-card > h1 {
+  margin: 0;
+  color: var(--title);
+  font-family: "Outfit", sans-serif;
+  font-size: clamp(2rem, 8vw, 2.5rem);
+  line-height: 1.05;
+}
+.login-card > .muted {
+  margin: 8px 0 24px;
+}
+.login-card .field input {
+  min-height: 52px;
+  border-radius: 12px;
+  background: #fff;
+}
+.login-card .btn-primary {
+  min-height: 52px;
+  margin-top: 2px;
+  border-radius: 12px;
+}
+
+.class-years-field {
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.class-years-field legend {
+  padding: 0 6px;
+  color: var(--title);
+  font-weight: 700;
+}
+.class-years-field .muted { margin: 0 0 12px; }
+.class-years-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.class-year-option { cursor: pointer; }
+.class-year-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.class-year-option span {
+  display: inline-flex;
+  min-width: 72px;
+  justify-content: center;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--title);
+  font-weight: 700;
+  transition: 0.2s ease;
+}
+.class-year-option input:checked + span {
+  border-color: var(--primary);
+  background: rgba(15, 157, 122, 0.12);
+  color: var(--primary-dark);
+  box-shadow: 0 0 0 3px rgba(15, 157, 122, 0.08);
+}
+.class-years-list { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 520px) {
+  .login-layout {
+    align-items: start;
+    padding: max(24px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+  }
+  .login-card {
+    margin-top: 5vh;
+    padding: 26px 22px;
+    border-radius: 20px;
+    box-shadow: 0 18px 48px rgba(17, 43, 67, 0.1);
+  }
+  .login-brand { margin-bottom: 26px; }
+}
 .app-shell {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -5600,6 +6047,33 @@ body.app-shell-body {
 .sidebar-footer button:hover {
   background: rgba(255, 255, 255, 0.07);
 }
+.sidebar-footer .privacy-policy-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  justify-content: flex-start;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  color: rgba(235, 243, 252, 0.76);
+  font-size: 0.78rem;
+  text-decoration: none;
+}
+.sidebar-footer .privacy-policy-sidebar-link .sidebar-link-icon { flex: 0 0 21px; white-space: nowrap; }
+.sidebar-footer .privacy-policy-sidebar-link:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.login-privacy-link {
+  margin: 1.25rem 0 0;
+  text-align: center;
+  font-size: 0.82rem;
+}
+.login-privacy-link a {
+  color: var(--primary-dark);
+  text-underline-offset: 3px;
+}
 
 .install-app-button {
   border: 0;
@@ -9045,5 +9519,165 @@ body[data-page="cardapio"] .page-content {
 
   body[data-page="comunicacao"]:has(#thread-message-input:focus) .thread-view {
     height: calc(100dvh - 114px - env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Agenda Gama design system 2.1 — final component overrides */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --page-max: 1400px;
+  --control-height: 42px;
+}
+
+.sidebar { border-radius: 16px; }
+.sidebar-sections {
+  gap: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+.sidebar-sections::-webkit-scrollbar { width: 5px; }
+.sidebar-sections::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(255, 255, 255, 0.18); }
+.sidebar-footer { margin-top: auto; }
+.topbar-context small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.topbar-context strong { display: flex; align-items: center; gap: 7px; font-size: 0.88rem; }
+.topbar-context strong span { display: inline-flex; align-items: center; gap: 7px; color: var(--text-muted); font-weight: 500; }
+.topbar-context strong span::after { content: "/"; color: #afbbc8; }
+
+.page-content {
+  width: min(100%, var(--page-max));
+  margin-inline: auto;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+.page-hero { min-height: 58px; padding-bottom: var(--space-4); }
+.page-hero > div:first-child { min-width: 0; }
+.page-hero h1 { letter-spacing: -0.025em; }
+.dashboard-date-card { text-transform: none; }
+.btn, .field input, .field select { min-height: var(--control-height); }
+.btn { font-weight: 700; }
+.btn-secondary { border-color: #dce5ed; background: #f2f5f8; color: #294158; }
+.btn-secondary:hover { border-color: #ccd8e3; background: #e9eff4; }
+
+.status-grid,
+.dashboard-summary-grid,
+.attendance-summary-grid,
+.calendar-summary-grid,
+.activity-status-grid,
+.school-form-status-grid { gap: var(--space-2); }
+.status-card, .stat-card, .info-card { min-height: 68px; padding: 12px 14px; border-radius: 12px; }
+.status-card strong, .stat-card strong, .info-card strong { font-size: 1.3rem; line-height: 1; }
+.status-card span, .stat-card span, .info-card span { font-weight: 600; }
+
+.diary-filter-toolbar,
+.notice-toolbar,
+.message-filter-grid,
+.school-form-toolbar,
+.activity-toolbar {
+  padding: 0 0 var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.empty-state {
+  display: grid;
+  place-items: center;
+  min-height: 190px;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-6) var(--space-5);
+  border: 1px dashed #cfdae5;
+  border-radius: 14px;
+  background: #f8fafc;
+  color: var(--text-muted);
+  font-style: normal;
+  line-height: 1.55;
+  text-align: center;
+}
+.empty-state::before {
+  content: "";
+  display: block;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 10px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(7, 150, 122, 0.16), rgba(75, 167, 232, 0.14));
+  box-shadow: inset 0 0 0 1px rgba(7, 150, 122, 0.1);
+}
+.empty-state[hidden] { display: none !important; }
+
+body[data-page="comunicacao"] .page-content {
+  width: min(100%, var(--page-max));
+  max-width: var(--page-max);
+  padding: var(--space-5);
+}
+body[data-page="comunicacao"] .message-central-layout {
+  min-height: calc(100dvh - 136px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: none;
+}
+body[data-page="comunicacao"] .message-sidebar-column,
+body[data-page="comunicacao"] .message-board-column,
+body[data-page="comunicacao"] .message-thread-column { border-radius: 0; box-shadow: none; }
+body[data-page="comunicacao"] .message-board-toolbar,
+body[data-page="comunicacao"] .message-board-header,
+body[data-page="comunicacao"] .clean-sidebar-top { background: #fff; }
+body[data-page="comunicacao"] .clean-filter-grid {
+  margin: 0 16px 14px;
+  padding: 0 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+body[data-page="comunicacao"] .message-board-card,
+body[data-page="comunicacao"] .message-sidebar-thread,
+body[data-page="comunicacao"] .message-channel-card { border-radius: 12px; box-shadow: none; }
+
+@media (max-width: 720px) {
+  .topbar-context small, .topbar-context strong span { display: none; }
+  .topbar { display: flex; }
+  .menu-toggle { flex: 0 0 auto; }
+  .topbar-context { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+  .topbar-context strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar-actions { flex: 0 0 auto; }
+  .page-content, body[data-page="comunicacao"] .page-content {
+    width: 100%;
+    padding: 14px 12px calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+  .empty-state { min-height: 154px; padding: 24px 16px; }
+  body[data-page="comunicacao"] .message-central-layout { min-height: 0; border-radius: 13px; }
+
+  body[data-page="comunicados"] .page-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr 40px;
+    gap: 8px;
+  }
+  body[data-page="comunicados"] .page-actions .notice-page-link,
+  body[data-page="comunicados"] .page-actions #open-notice-highlights {
+    min-height: 38px;
+    padding: 7px 10px;
+  }
+  body[data-page="comunicados"] .page-actions #open-notice-help {
+    width: 40px;
+    min-height: 38px;
+  }
+  body[data-page="comunicados"] .page-actions #notice-open-editor {
+    grid-column: 1 / -1;
   }
 }

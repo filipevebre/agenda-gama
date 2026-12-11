@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../assets/css/styles.css?v=20260716-10">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=20261029-class-years-1">
 </head>
 <body data-page="turmas" data-roles="administrador,funcionarios">
   <div id="app-shell"></div>
@@ -22,8 +22,8 @@
     <section class="page-hero">
       <div>
         <span class="pill">Organização</span>
-        <h1>Cadastro de turmas</h1>
-        <p>Preencha os dados da turma em uma página exclusiva de cadastro.</p>
+        <h1 id="turmas-page-title">Cadastro de turmas</h1>
+        <p id="turmas-page-description">Preencha os dados da turma em uma página exclusiva de cadastro.</p>
       </div>
       <div class="page-actions">
         <article class="info-card">
@@ -35,12 +35,16 @@
     </section>
     <section>
       <article class="panel">
-        <div class="section-heading"><div><h2>Nova turma</h2><p>Cadastre a turma com turno, sala e ano letivo.</p></div></div>
+        <div class="section-heading"><div><h2 id="turmas-form-title">Nova turma</h2><p id="turmas-form-description">Cadastre a turma uma vez e selecione todos os anos letivos em que ela será usada.</p></div></div>
         <form id="turmas-form" class="form-grid">
           <label class="field"><span>Nome da turma</span><input name="nome" placeholder="Ex.: 7º Ano A" maxlength="100" autocomplete="off" required></label>
           <label class="field"><span>Turno</span><select name="turno" required><option value="">Selecione</option><option>Manhã</option><option>Tarde</option><option>Noite</option><option>Integral</option></select></label>
           <label class="field"><span>Sala</span><input name="sala" placeholder="Ex.: Sala 05" maxlength="80" required></label>
-          <label class="field"><span>Ano letivo</span><input name="ano" type="number" min="2000" max="2100" inputmode="numeric" placeholder="2026" required></label>
+          <fieldset class="field full class-years-field">
+            <legend>Anos letivos</legend>
+            <p class="muted">Marque um ou mais anos. Você poderá acrescentar outros anos depois ao editar a turma.</p>
+            <div id="turmas-years-options" class="class-years-options"></div>
+          </fieldset>
           <p id="turmas-feedback" class="feedback full" role="status" aria-live="polite" hidden></p>
           <button type="submit" class="btn btn-primary full">Criar turma</button>
         </form>
@@ -52,9 +56,41 @@
   <script src="../../assets/js/auth.js?v=20260813-1"></script>
   <script src="../../assets/js/app.js?v=20260813-1"></script>
   <script src="../../assets/js/data-store.js?v=20260619-4"></script>
-  <script src="../../assets/js/forms.js?v=20260811-1"></script>
+  <script src="../../assets/js/forms.js?v=20261029-3"></script>
   <script>
     window.AgendaGamaApp.mountShell();
+    const CURRENT_ACADEMIC_YEAR = new Date().getFullYear();
+
+    function normalizeYears(value) {
+      const values = Array.isArray(value) ? value : [value];
+      return [...new Set(values.map(Number).filter(function (year) {
+        return Number.isInteger(year) && year >= 2000 && year <= 2100;
+      }))].sort(function (left, right) { return left - right; });
+    }
+
+    function renderYearOptions(selectedYears) {
+      const container = document.getElementById("turmas-years-options");
+      if (!container) {
+        window.addEventListener("agenda-shell-ready", function renderYearsAfterShell() {
+          renderYearOptions(selectedYears);
+        }, { once: true });
+        return;
+      }
+      const selected = new Set(normalizeYears(selectedYears));
+      const years = normalizeYears([
+        CURRENT_ACADEMIC_YEAR - 1,
+        CURRENT_ACADEMIC_YEAR,
+        CURRENT_ACADEMIC_YEAR + 1,
+        CURRENT_ACADEMIC_YEAR + 2,
+        CURRENT_ACADEMIC_YEAR + 3,
+        ...selected
+      ]);
+      container.innerHTML = years.map(function (year) {
+        return `<label class="class-year-option"><input type="checkbox" name="anos_letivos" value="${year}" ${selected.has(year) ? "checked" : ""}><span>${year}</span></label>`;
+      }).join("");
+    }
+
+    renderYearOptions([CURRENT_ACADEMIC_YEAR]);
     window.AgendaGamaForms.mountCrud({
       storageKey: "turmas",
       formId: "turmas-form",
@@ -62,20 +98,45 @@
       feedbackId: "turmas-feedback",
       redirectAfterSubmit: "turmas.html",
       cancelRedirect: "turmas.html",
-      columns: [{ key: "nome" }, { key: "turno", type: "tag" }, { key: "sala" }, { key: "ano" }],
+      editSubmitLabel: "Salvar alterações",
+      onEditingStateChange: function ({ editing }) {
+        document.getElementById("turmas-page-title").textContent = editing ? "Editar turma" : "Cadastro de turmas";
+        document.getElementById("turmas-page-description").textContent = editing
+          ? "Altere os dados da turma selecionada sem criar um novo cadastro."
+          : "Preencha os dados da turma em uma página exclusiva de cadastro.";
+        document.getElementById("turmas-form-title").textContent = editing ? "Editar turma" : "Nova turma";
+        document.getElementById("turmas-form-description").textContent = editing
+          ? "Atualize os dados e acrescente ou remova anos letivos desta turma."
+          : "Cadastre a turma uma vez e selecione todos os anos letivos em que ela será usada.";
+      },
+      columns: [{ key: "nome" }, { key: "turno", type: "tag" }, { key: "sala" }, { key: "anos_letivos" }],
       seedData: [],
+      getFormData: function (form) {
+        const values = new FormData(form);
+        return {
+          nome: values.get("nome"),
+          turno: values.get("turno"),
+          sala: values.get("sala"),
+          anos_letivos: values.getAll("anos_letivos")
+        };
+      },
+      populateForm: function (form, item) {
+        form.elements.namedItem("nome").value = item.nome || "";
+        form.elements.namedItem("turno").value = item.turno || "";
+        form.elements.namedItem("sala").value = item.sala || "";
+        renderYearOptions(item.anos_letivos?.length ? item.anos_letivos : [item.ano]);
+      },
+      afterSubmit: function () {
+        renderYearOptions([CURRENT_ACADEMIC_YEAR]);
+      },
       beforeSave: function ({ data, editingId, items }) {
         const nome = String(data.nome || "").trim();
         const turno = String(data.turno || "").trim();
         const sala = String(data.sala || "").trim();
-        const ano = String(data.ano || "").trim();
-        const anoNumero = Number(ano);
+        const anosLetivos = normalizeYears(data.anos_letivos);
 
-        if (!nome || !turno || !sala || !ano) {
+        if (!nome || !turno || !sala || !anosLetivos.length) {
           return { error: "Preencha todos os dados da turma." };
-        }
-        if (!Number.isInteger(anoNumero) || anoNumero < 2000 || anoNumero > 2100) {
-          return { error: "Informe um ano letivo válido com quatro números." };
         }
 
         const normalizar = function (value) {
@@ -84,14 +145,13 @@
         const duplicada = items.some(function (item) {
           return item.id !== editingId
             && normalizar(item.nome) === normalizar(nome)
-            && normalizar(item.turno) === normalizar(turno)
-            && String(item.ano || "").trim() === ano;
+            && normalizar(item.turno) === normalizar(turno);
         });
         if (duplicada) {
-          return { error: "Essa turma já está cadastrada nesse turno e ano letivo." };
+          return { error: "Essa turma e turno já existem. Edite o cadastro atual para acrescentar outro ano letivo." };
         }
 
-        return { data: { ...data, nome: nome, turno: turno, sala: sala, ano: ano } };
+        return { data: { ...data, nome: nome, turno: turno, sala: sala, anos_letivos: anosLetivos, ano: String(anosLetivos[anosLetivos.length - 1]) } };
       }
     });
   </script>

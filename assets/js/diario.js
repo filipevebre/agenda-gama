@@ -223,7 +223,9 @@
 
     return {
       turmas: turmas || [],
-      alunos: alunos || [],
+      alunos: (alunos || []).filter(function (student) {
+        return Number(student.ano_letivo || new Date().getFullYear()) === new Date().getFullYear();
+      }),
       responsaveis: responsaveis || [],
       professores: professores || [],
       equipe: equipe || []

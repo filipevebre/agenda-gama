@@ -422,7 +422,9 @@
     document.getElementById("report-print-class").hidden = !manager;
     try {
       const results = await Promise.all([safeList("alunos"), safeList("turmas"), safeList("disciplinas"), safeList("professores"), safeList("grades")]);
-      state.students = results[0] || [];
+      state.students = (results[0] || []).filter(function (student) {
+        return Number(student.ano_letivo || new Date().getFullYear()) === new Date().getFullYear();
+      });
       state.turmas = results[1] || [];
       state.disciplinas = results[2] || [];
       state.professores = results[3] || [];

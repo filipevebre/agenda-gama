@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../assets/css/styles.css?v=20260821-2">
+  <link rel="stylesheet" href="../../assets/css/styles.css?v=20261029-class-years-1">
 </head>
 <body data-page="alunos" data-roles="administrador,funcionarios">
   <div id="app-shell"></div>
@@ -39,6 +39,10 @@
         <form id="alunos-form" class="form-grid">
           <label class="field"><span>Nome completo</span><input name="nome" placeholder="Ex.: Ana Clara Silva" required></label>
           <label class="field"><span>Matrícula</span><input name="matricula" placeholder="Ex.: 20260045" required></label>
+          <label class="field">
+            <span>Ano letivo</span>
+            <select id="aluno-ano-letivo" name="ano_letivo" required></select>
+          </label>
           <label class="field full">
             <span>Turma</span>
             <input id="aluno-turma-search" name="turma_busca" list="aluno-turmas-list" placeholder="Digite o nome da turma cadastrada" autocomplete="off" required>
@@ -108,8 +112,8 @@
     window.AgendaGamaApp.mountShell();
 
     const TURMAS_SEED = [
-      { id: "turma-demo-1", nome: "1o Ano A", turno: "Manha", sala: "Sala 01", ano: "2026" },
-      { id: "turma-demo-2", nome: "5o Ano B", turno: "Tarde", sala: "Sala 08", ano: "2026" }
+      { id: "turma-demo-1", nome: "1o Ano A", turno: "Manha", sala: "Sala 01", ano: "2026", anos_letivos: [2026] },
+      { id: "turma-demo-2", nome: "5o Ano B", turno: "Tarde", sala: "Sala 08", ano: "2026", anos_letivos: [2026] }
     ];
 
     let turmasCache = [];
@@ -125,13 +129,24 @@
         .toLowerCase();
     }
 
-    function findTurmaByName(nome) {
+    function turmaYears(turma) {
+      const values = Array.isArray(turma?.anos_letivos) && turma.anos_letivos.length ? turma.anos_letivos : [turma?.ano];
+      return [...new Set(values.map(Number).filter(Number.isInteger))].sort(function (left, right) { return left - right; });
+    }
+
+    function selectedAcademicYear() {
+      return Number(document.getElementById("aluno-ano-letivo")?.value || new Date().getFullYear());
+    }
+
+    function findTurmaByName(nome, academicYear) {
       const normalizedName = normalizeText(nome);
-      return turmasCache.find((turma) => normalizeText(turma.nome) === normalizedName) || null;
+      return turmasCache.find((turma) => normalizeText(turma.nome) === normalizedName
+        && turmaYears(turma).includes(Number(academicYear || selectedAcademicYear()))) || null;
     }
 
     function resolveTurma(value) {
-      const exactMatch = findTurmaByName(value);
+      const year = selectedAcademicYear();
+      const exactMatch = findTurmaByName(value, year);
       if (exactMatch) {
         return exactMatch;
       }
@@ -141,7 +156,8 @@
         return null;
       }
 
-      const matchingTurmas = turmasCache.filter((item) => normalizeText(item.nome).startsWith(normalizedSearch));
+      const matchingTurmas = turmasCache.filter((item) => turmaYears(item).includes(year)
+        && normalizeText(item.nome).startsWith(normalizedSearch));
       return matchingTurmas.length === 1 ? matchingTurmas[0] : null;
     }
 
@@ -177,7 +193,7 @@
         selectedBox.hidden = false;
         selectedBox.innerHTML = `
           <p><strong>Turma selecionada:</strong> ${turma.nome}</p>
-          <p><strong>Turno:</strong> ${turma.turno || "-"} | <strong>Sala:</strong> ${turma.sala || "-"} | <strong>Ano:</strong> ${turma.ano || "-"}</p>
+          <p><strong>Turno:</strong> ${turma.turno || "-"} | <strong>Sala:</strong> ${turma.sala || "-"} | <strong>Ano:</strong> ${selectedAcademicYear()}</p>
         `;
       }
     }
@@ -299,9 +315,24 @@
       }
 
       turmasCache = await window.AgendaGamaDataStore.list("turmas", TURMAS_SEED);
-      datalist.innerHTML = turmasCache.map((turma) => (
-        `<option value="${turma.nome}">${turma.turno || ""} | ${turma.ano || ""}</option>`
-      )).join("");
+      const yearSelect = document.getElementById("aluno-ano-letivo");
+      const years = [...new Set(turmasCache.flatMap(turmaYears))].sort(function (left, right) { return right - left; });
+      yearSelect.innerHTML = years.map(function (year) { return `<option value="${year}">${year}</option>`; }).join("");
+      const currentYear = new Date().getFullYear();
+      yearSelect.value = years.includes(currentYear) ? String(currentYear) : String(years[0] || currentYear);
+
+      function renderTurmaOptions() {
+        const year = selectedAcademicYear();
+        datalist.innerHTML = turmasCache.filter(function (turma) { return turmaYears(turma).includes(year); }).map((turma) => (
+          `<option value="${turma.nome}">${turma.turno || ""} | ${year}</option>`
+        )).join("");
+      }
+      renderTurmaOptions();
+      yearSelect.addEventListener("change", function () {
+        turmaField.value = "";
+        renderSelectedTurma(null);
+        renderTurmaOptions();
+      });
 
       turmaField.addEventListener("input", function () {
         const turma = resolveTurma(turmaField.value);
@@ -355,7 +386,8 @@
             data: {
               ...cleanData,
               turma: turma.nome,
-              turno: turma.turno || ""
+              turno: turma.turno || "",
+              ano_letivo: selectedAcademicYear()
             },
             meta: { health: healthMeta }
           };
@@ -370,7 +402,13 @@
           form.elements.namedItem("nome").value = item.nome || "";
           form.elements.namedItem("matricula").value = item.matricula || "";
 
-          const turma = findTurmaByName(item.turma);
+          const itemYear = Number(item.ano_letivo || new Date().getFullYear());
+          const yearSelect = document.getElementById("aluno-ano-letivo");
+          if (yearSelect && !Array.from(yearSelect.options).some(function (option) { return Number(option.value) === itemYear; })) {
+            yearSelect.insertAdjacentHTML("beforeend", `<option value="${itemYear}">${itemYear}</option>`);
+          }
+          if (yearSelect) yearSelect.value = String(itemYear);
+          const turma = findTurmaByName(item.turma, itemYear);
           if (turma) {
             renderSelectedTurma(turma);
           } else {
@@ -388,8 +426,8 @@
           resetHealthFields();
         },
         seedData: [
-          { nome: "Ana Clara Silva", matricula: "20260045", turma: "5o Ano B", turno: "Tarde" },
-          { nome: "Pedro Henrique", matricula: "20260051", turma: "1o Ano A", turno: "Manha" }
+          { nome: "Ana Clara Silva", matricula: "20260045", turma: "5o Ano B", turno: "Tarde", ano_letivo: 2026 },
+          { nome: "Pedro Henrique", matricula: "20260051", turma: "1o Ano A", turno: "Manha", ano_letivo: 2026 }
         ]
       });
     }

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2147">
+  <title>Agenda Gama | Minha matrícula</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/styles.css?v=20260821-2">
+  <link rel="stylesheet" href="../assets/css/enrollment.css?v=20261110-1">
+</head>
+<body data-page="enrollment" data-roles="responsaveis">
+  <div id="app-shell"></div>
+  <template id="page-template">
+    <section class="page-hero enrollment-hero">
+      <div><span class="pill">Portal do responsável</span><h1>Minha matrícula</h1><p>Acompanhe dados, documentos, contrato e análise da escola.</p></div>
+    </section>
+    <main id="enrollment-root" class="enrollment-root" aria-live="polite">
+      <article class="panel enrollment-loading">Carregando seu processo com segurança...</article>
+    </main>
+  </template>
+  <script src="../assets/js/config.js?v=20261001-1"></script>
+  <script src="../assets/js/supabase.js?v=20260813-1"></script>
+  <script src="../assets/js/auth.js?v=20260813-1"></script>
+  <script src="../assets/js/app.js?v=20260813-1"></script>
+  <script src="../assets/js/enrollment.js?v=20261209-2"></script>
+  <script>window.AgendaGamaApp.mountShell(); window.AgendaGamaEnrollment.mount();</script>
+  <script src="/assets/js/pwa.js?v=20260716-1"></script>
+</body>
+</html>
